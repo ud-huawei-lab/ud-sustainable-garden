@@ -308,72 +308,60 @@ function Compare({ results }) {
 
 export default function PlantsPage({ sample = false, dark = false }) {
   const [view, setView] = useState("pots");
-  // The frame shows the chosen view only once its image has loaded, so the
-  // marks never sit on top of the other camera's picture.
-  const [shownView, setShownView] = useState("pots");
-  // Each loaded frame is kept as a local blob URL, so switching back and forth
-  // never shows an empty frame while the image downloads again.
-  const [frames, setFrames] = useState({});
-  useEffect(() => {
-    if (view === shownView) return;
-    let live = true;
-    const ready = (url) => {
-      const img = new Image();
-      img.onload = img.onerror = () => {
-        if (!live) return;
-        setFrames((previous) => ({ ...previous, [view]: url }));
-        setShownView(view);
-      };
-      img.src = url;
-    };
-    if (frames[view]) ready(frames[view]);
-    else
-      fetch(views[view].frame)
-        .then((response) => (response.ok ? response.blob() : Promise.reject()))
-        .then((blob) => ready(URL.createObjectURL(blob)))
-        .catch(() => live && setShownView(view));
-    return () => {
-      live = false;
-    };
-  }, [view, shownView, frames]);
+  // The chosen view is drawn on top of the last fully drawn one and fades in
+  // only after its own image has decoded, so the marks never sit on the other
+  // camera's picture and the frame never goes blank.
+  const [baseView, setBaseView] = useState("pots");
   const pots = useGrowth(true, views.pots.path);
   const slope = useGrowth(true, views.slope.path);
   const phone = usePhone();
-  const shown = shownView === "pots" ? pots : slope;
+  const shown = view === "pots" ? pots : slope;
   const { data, error, loading, retry } = shown;
   const results = { pots: pots.data, slope: slope.data };
   const heights = treeSeries(results, "heightCm");
-  const stamp =
-    data &&
-    time(data.capturedAt, {
+  const stampOf = (d) =>
+    d &&
+    time(d.capturedAt, {
       day: "numeric",
       month: "short",
       hour: "2-digit",
       minute: "2-digit",
     });
-  const box = phone ? views[shownView].tight : views[shownView].box;
+  const stamp = stampOf(data);
+  const layer = (v, top) => {
+    const d = results[v];
+    if (!d) return null;
+    return (
+      <svg
+        key={v}
+        className={`plants-frame-art${top ? " top" : ""}${top && baseView !== v ? " waiting" : ""}`}
+        viewBox={phone ? views[v].tight : views[v].box}
+        preserveAspectRatio="xMidYMid slice"
+        role="img"
+        aria-hidden={!top}
+        aria-label={`${v === "pots" ? "Night view of both pots" : "Daylight view of Ghaf and Sidr"}, measured ${stampOf(d)}`}
+      >
+        <image
+          href={views[v].frame}
+          {...FRAME}
+          onLoad={() => top && setBaseView(v)}
+        />
+        <GrowthMarks
+          plants={d.plants}
+          labelSize={phone ? (v === "pots" ? 30 : 26) : 40}
+        />
+      </svg>
+    );
+  };
   return (
     <section className="g-page plants-page" aria-label="Plants">
       <h2 className="sr-only">Plant size</h2>
       <figure className="plants-frame">
         {data ? (
-          <svg
-            key={shownView}
-            className="plants-frame-art"
-            viewBox={box}
-            preserveAspectRatio="xMidYMid slice"
-            role="img"
-            aria-label={`${shownView === "pots" ? "Night view of both pots" : "Daylight view of Ghaf and Sidr"}, measured ${stamp}`}
-          >
-            <image
-              href={frames[shownView] || views[shownView].frame}
-              {...FRAME}
-            />
-            <GrowthMarks
-              plants={data.plants}
-              labelSize={phone ? (shownView === "pots" ? 30 : 26) : 40}
-            />
-          </svg>
+          <>
+            {baseView !== view && layer(baseView, false)}
+            {layer(view, true)}
+          </>
         ) : (
           <div className="plants-frame-empty">
             {loading ? (
@@ -400,12 +388,10 @@ export default function PlantsPage({ sample = false, dark = false }) {
         />
         {data && (
           <figcaption className="plants-caption">
-            {shownView === "pots"
-              ? "Camera 1, 4K night"
-              : "Camera 2, 4K daylight"}
-            , {stamp}
+            {view === "pots" ? "Camera 1, 4K night" : "Camera 2, 4K daylight"},{" "}
+            {stamp}
             <InfoTip label="How these values are measured">
-              {shownView === "pots" ? (
+              {view === "pots" ? (
                 <>
                   Camera estimate, measured from the pot rim. Scale assumes pots{" "}
                   {format(data.potWidths.left, 0)} cm and{" "}
