@@ -4686,3 +4686,352 @@ input {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Isometric site drawing (src/IsoGarden.jsx), from the Graphite mock. Flat
+   faces only. Colour on values is limited to the dry soil warning. */
+.iso-garden {
+  --iso-text: #22231f;
+  --iso-text-2: #55554e;
+  --iso-text-3: #67655d;
+  --iso-line: #cfccc3;
+  --iso-sage: #557049;
+  --iso-ochre: #94661c;
+  --iso-dry: #a35f2c;
+  --iso-pave-t: #d6d3cb;
+  --iso-pave-r: #c5c2b9;
+  --iso-pave-l: #b4b1a8;
+  --iso-sand-t: #d9c9a6;
+  --iso-sand-r: #c4b48f;
+  --iso-contour: #c7b592;
+  --iso-white-t: #f4f3ee;
+  --iso-white-r: #e3e1da;
+  --iso-white-l: #cac8c0;
+  --iso-tank-t: #eceee8;
+  --iso-tank-r: #d6d8d1;
+  --iso-tank-l: #bcbeb7;
+  --iso-grey-t: #a9a79f;
+  --iso-grey-r: #95938b;
+  --iso-grey-l: #7f7d76;
+  --iso-panel: #34363a;
+  --iso-cell: #575a5e;
+  --iso-leaf-t: #8aa874;
+  --iso-leaf-r: #a2bc8c;
+  --iso-leaf-l: #6e8a5d;
+  --iso-leaf-d: #58704b;
+  --iso-leaf-edge: rgba(30, 40, 25, 0.3);
+  --iso-shrub: #a69c76;
+  --iso-trunk: #7d6447;
+  --iso-soil: #6d5c46;
+  --iso-lens: #2a2b27;
+  --iso-edge: rgba(40, 40, 36, 0.45);
+  --iso-label-bg: rgba(231, 229, 223, 0.9);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  color: var(--iso-text);
+}
+:root[data-theme="dark"] .iso-garden:not([data-theme="light"]),
+.iso-garden[data-theme="dark"] {
+  --iso-text: #ecebe4;
+  --iso-text-2: #b6b4aa;
+  --iso-text-3: #9d9b92;
+  --iso-line: #41423e;
+  --iso-sage: #a3bd8f;
+  --iso-ochre: #d8a855;
+  --iso-dry: #d0905c;
+  --iso-pave-t: #3c3d39;
+  --iso-pave-r: #34352f;
+  --iso-pave-l: #2a2b27;
+  --iso-sand-t: #6f6450;
+  --iso-sand-r: #5c533f;
+  --iso-contour: #82765f;
+  --iso-white-t: #dad8d0;
+  --iso-white-r: #c2c0b7;
+  --iso-white-l: #a3a199;
+  --iso-tank-t: #c9cbc4;
+  --iso-tank-r: #b1b3ab;
+  --iso-tank-l: #92948d;
+  --iso-grey-t: #7c7b74;
+  --iso-grey-r: #67665f;
+  --iso-grey-l: #54534d;
+  --iso-panel: #1d1e1c;
+  --iso-cell: #3d4140;
+  --iso-leaf-t: #9cb788;
+  --iso-leaf-r: #b2c99f;
+  --iso-leaf-l: #7f9a6d;
+  --iso-leaf-d: #63795a;
+  --iso-leaf-edge: rgba(30, 40, 25, 0.35);
+  --iso-shrub: #7a7458;
+  --iso-trunk: #8a7558;
+  --iso-soil: #4c4234;
+  --iso-lens: #1c1c1a;
+  --iso-edge: rgba(20, 20, 18, 0.55);
+  --iso-label-bg: rgba(43, 44, 42, 0.86);
+}
+.iso-garden-svg {
+  display: block;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: visible;
+}
+.iso-garden .fc {
+  stroke: var(--iso-edge);
+  stroke-width: 0.7;
+  stroke-linejoin: round;
+}
+.iso-garden .pave-t {
+  fill: var(--iso-pave-t);
+}
+.iso-garden .pave-r {
+  fill: var(--iso-pave-r);
+}
+.iso-garden .pave-l {
+  fill: var(--iso-pave-l);
+}
+.iso-garden .sand-t {
+  fill: var(--iso-sand-t);
+}
+.iso-garden .sand-r {
+  fill: var(--iso-sand-r);
+}
+.iso-garden .white-t {
+  fill: var(--iso-white-t);
+}
+.iso-garden .white-r {
+  fill: var(--iso-white-r);
+}
+.iso-garden .white-l {
+  fill: var(--iso-white-l);
+}
+.iso-garden .tank-t {
+  fill: var(--iso-tank-t);
+}
+.iso-garden .tank-r {
+  fill: var(--iso-tank-r);
+}
+.iso-garden .tank-l {
+  fill: var(--iso-tank-l);
+}
+.iso-garden .grey-t {
+  fill: var(--iso-grey-t);
+}
+.iso-garden .grey-r {
+  fill: var(--iso-grey-r);
+}
+.iso-garden .grey-l {
+  fill: var(--iso-grey-l);
+}
+.iso-garden .leaf-t {
+  fill: var(--iso-leaf-t);
+}
+.iso-garden .leaf-r {
+  fill: var(--iso-leaf-r);
+}
+.iso-garden .leaf-l {
+  fill: var(--iso-leaf-l);
+}
+.iso-garden .leaf-d {
+  fill: var(--iso-leaf-d);
+}
+.iso-garden .leaf {
+  stroke: var(--iso-leaf-edge);
+}
+.iso-garden .contour {
+  stroke: var(--iso-contour);
+  stroke-width: 0.8;
+  fill: none;
+}
+.iso-garden .joint {
+  stroke: var(--iso-pave-r);
+  stroke-width: 0.8;
+  fill: none;
+}
+.iso-garden .shrub {
+  fill: var(--iso-shrub);
+  stroke: var(--iso-edge);
+  stroke-width: 0.6;
+}
+.iso-garden .soil {
+  fill: var(--iso-soil);
+  stroke: var(--iso-edge);
+  stroke-width: 0.7;
+}
+.iso-garden .pv {
+  fill: var(--iso-panel);
+}
+.iso-garden .cell {
+  stroke: var(--iso-cell);
+  stroke-width: 0.6;
+  fill: none;
+}
+.iso-garden .leg {
+  stroke: var(--iso-grey-l);
+  stroke-width: 1.4;
+}
+.iso-garden .trunk {
+  stroke: var(--iso-trunk);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.iso-garden .pole {
+  stroke: var(--iso-grey-l);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.iso-garden .thin {
+  stroke: var(--iso-grey-l);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  fill: none;
+}
+.iso-garden .pipe {
+  stroke: var(--iso-sage);
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.iso-garden .cable {
+  stroke: var(--iso-ochre);
+  stroke-width: 1.4;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-dasharray: 5 3;
+}
+.iso-garden .water {
+  fill: var(--iso-sage);
+  opacity: 0.42;
+}
+.iso-garden .detail {
+  stroke: var(--iso-edge);
+  stroke-width: 0.7;
+  fill: none;
+}
+.iso-garden .vent {
+  fill: var(--iso-grey-l);
+  opacity: 0.35;
+}
+.iso-garden .lens {
+  fill: var(--iso-lens);
+}
+.iso-item {
+  --iso-hl: var(--iso-sage);
+  cursor: pointer;
+}
+.iso-item.is-ochre {
+  --iso-hl: var(--iso-ochre);
+}
+.iso-item:focus {
+  outline: none;
+}
+.iso-item:is(:hover, :focus-visible, .is-selected) .fc {
+  stroke: var(--iso-hl);
+  stroke-width: 1.3;
+}
+.iso-item:focus-visible .fc {
+  stroke-width: 1.8;
+}
+.iso-label-bg {
+  fill: var(--iso-label-bg);
+  stroke: var(--iso-line);
+  stroke-width: 0.8;
+}
+.iso-item:is(:hover, .is-selected) .iso-label-bg {
+  stroke: var(--iso-hl);
+}
+.iso-item:focus-visible .iso-label-bg {
+  stroke: var(--iso-hl);
+  stroke-width: 1.6;
+}
+.iso-label-line {
+  stroke: var(--iso-text-3);
+}
+.iso-label-name {
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  fill: var(--iso-text);
+}
+.iso-label-value {
+  font-family: inherit;
+  font-size: 11.5px;
+  fill: var(--iso-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.iso-label-value.is-dry {
+  fill: var(--iso-dry);
+}
+.iso-garden-legend {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--iso-text-3);
+  pointer-events: none;
+}
+.iso-garden-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.iso-garden-legend i {
+  display: inline-block;
+  width: 14px;
+  border-top: 2px solid var(--iso-sage);
+}
+.iso-garden-legend i.is-cable {
+  border-top: 2px dashed var(--iso-ochre);
+}
+.iso-garden-list {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--iso-line);
+}
+.iso-garden-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--iso-line);
+  font-size: 14px;
+  text-align: left;
+}
+.iso-garden-list button span:last-child {
+  color: var(--iso-text-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.iso-garden-list button span.is-dry {
+  color: var(--iso-dry);
+}
+.iso-garden.is-narrow {
+  height: auto;
+}
+.iso-garden.is-narrow .iso-garden-svg {
+  flex: none;
+  height: auto;
+}
+.iso-garden.is-narrow .iso-garden-legend {
+  position: static;
+  margin-top: 6px;
+}
+
+/* Home: Model / Drawing switch in the scene toolbar, and the drawing filling the stage. */
+.mode-switch button {
+  padding: 0 10px;
+  font-size: 13px;
+}
+.twin-stage.drawing-mode .iso-garden {
+  position: absolute;
+  inset: 0;
+}

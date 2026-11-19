@@ -34,6 +34,7 @@ test("soil sample data stays out of real data and the assistant", async () => {
     "src/Assistant.jsx",
     "src/data.js",
     "src/gardenScene.js",
+    "src/twinScene.js",
     "src/Home.jsx",
     "server/app.js",
     "server/vision.js",

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { format } from "./data.js";
 import { Chart } from "./History.jsx";
 import InfoTip from "./InfoTip.jsx";
-import { createGardenScene } from "./gardenScene.js";
+import { createTwinScene, TREE_VIEW } from "./twinScene.js";
 import { sampleSoil, soilBands } from "./soilSample.js";
 import { Switch } from "./Water.jsx";
 import { Panel, Stat } from "./Weather.jsx";
@@ -13,7 +13,6 @@ const ranges = [
 ];
 const DAY = 86400000;
 const FIRST_TREE_LABEL = 5;
-const TREE_VIEW = { position: [15, 11, 2.5], target: [1.6, -0.6, -9] };
 
 function SoilScene({ trees, dark }) {
   const host = useRef(null);
@@ -24,7 +23,7 @@ function SoilScene({ trees, dark }) {
   useEffect(() => {
     try {
       setFailed(false);
-      scene.current = createGardenScene(host.current, dark, markers.current, {
+      scene.current = createTwinScene(host.current, dark, markers.current, {
         focus: TREE_VIEW,
         canopy: new URLSearchParams(location.search).get("canopy") !== "off",
       });
