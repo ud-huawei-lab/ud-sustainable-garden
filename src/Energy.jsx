@@ -392,6 +392,28 @@ function LineChart({
     .sort((a, b) => a.y - b.y);
   for (let k = 1; k < ends.length; k += 1)
     if (ends[k].ly < ends[k - 1].ly + 15) ends[k].ly = ends[k - 1].ly + 15;
+  // Stretches with no reading from any series, inside the range. They are drawn
+  // as a hatched band with a label, and each line is bridged with a faint dash,
+  // so the break reads as missing data rather than an empty chart.
+  const gaps = [];
+  {
+    const empty = (i) => series.every((s) => s.points[i]?.value == null);
+    let a = null;
+    for (let i = 0; i < n; i += 1) {
+      if (empty(i)) a ??= i;
+      else if (a != null) {
+        if (a > 0) gaps.push([a, i - 1]);
+        a = null;
+      }
+    }
+  }
+  const bridge = (pts, a, b) => {
+    const before = pts[a - 1]?.value;
+    const after = pts[b + 1]?.value;
+    return before == null || after == null
+      ? null
+      : `M${x(a - 1)} ${y(before)}L${x(b + 1)} ${y(after)}`;
+  };
   return (
     <div ref={ref} className="chart-wrap energy-chart">
       <svg
@@ -472,6 +494,54 @@ function LineChart({
         >
           Now
         </text>
+        <defs>
+          <pattern
+            id={`energy-gap-${id}`}
+            width="7"
+            height="7"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
+          >
+            <line className="energy-gap-hatch" x1="0" y1="0" x2="0" y2="7" />
+          </pattern>
+        </defs>
+        {gaps.map(([a, b]) => {
+          const x0 = x(a - 0.5);
+          const x1 = x(b + 0.5);
+          return (
+            <g key={`gap-${a}`}>
+              <rect
+                className="energy-gap"
+                x={x0}
+                y={m.t}
+                width={Math.max(2, x1 - x0)}
+                height={y(0) - m.t}
+                fill={`url(#energy-gap-${id})`}
+              />
+              {x1 - x0 > 14 && (
+                <text
+                  className="energy-gap-label"
+                  x={(x0 + x1) / 2}
+                  y={x1 - x0 > 70 ? m.t + 12 : m.t - 8}
+                  textAnchor="middle"
+                >
+                  No reading
+                </text>
+              )}
+              {series.map((s) => {
+                const d = bridge(s.points, a, b);
+                return d ? (
+                  <path
+                    key={s.key}
+                    className="energy-bridge"
+                    style={{ stroke: s.color }}
+                    d={d}
+                  />
+                ) : null;
+              })}
+            </g>
+          );
+        })}
         {extra &&
           extraAreas(extra.solar, extra.load, x, y).map((d, i) => (
             <path key={i} className="energy-extra" d={d} />
@@ -642,15 +712,6 @@ function DayCharts({ day, range, onRange }) {
           onChange={onRange}
         />
       </PanelHead>
-      <div className="energy-legend-row">
-        <Legend
-          items={[
-            ["Solar made", "line", colors.solar],
-            ["Power used", "line", colors.load],
-            ["Extra solar", "fill", colors.solar],
-          ]}
-        />
-      </div>
       {known(solar) || known(load) ? (
         <LineChart
           id="power"
@@ -700,6 +761,15 @@ function DayCharts({ day, range, onRange }) {
           No inverter readings were recorded in {span}.
         </p>
       )}
+      <div className="energy-legend-row">
+        <Legend
+          items={[
+            ["Solar made", "line", colors.solar],
+            ["Power used", "line", colors.load],
+            ["Extra solar", "fill", colors.solar],
+          ]}
+        />
+      </div>
       <div className="energy-divider" />
       <PanelHead
         title="Battery level"

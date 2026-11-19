@@ -402,3 +402,26 @@
   font-size: 26px;
   fill: var(--text);
 }
+
+/* Missing stretches: a hatched band with a label, and faint dashed bridges. */
+.energy-page .energy-gap-hatch {
+  stroke: var(--line);
+  stroke-width: 2;
+}
+.energy-page .energy-gap {
+  opacity: 0.9;
+}
+.energy-page .energy-gap-label {
+  font-size: 11px;
+  fill: var(--muted);
+}
+.energy-page .energy-bridge {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+  opacity: 0.55;
+}
+.energy-page .energy-legend-row {
+  margin: 6px 0 2px;
+  justify-content: flex-start;
+}
