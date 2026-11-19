@@ -1091,3 +1091,14 @@
     flex-basis: 100%;
   }
 }
+
+/* Plants: the new camera view fades in once its image has loaded. */
+@media (prefers-reduced-motion: no-preference) {
+  .plants-frame-art {
+    animation: plants-frame-in 0.35s ease-out;
+  }
+  @keyframes plants-frame-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+}

@@ -308,10 +308,25 @@ function Compare({ results }) {
 
 export default function PlantsPage({ sample = false, dark = false }) {
   const [view, setView] = useState("pots");
+  // The frame shows the chosen view only once its image has loaded, so the
+  // marks never sit on top of the other camera's picture.
+  const [shownView, setShownView] = useState("pots");
+  useEffect(() => {
+    if (view === shownView) return;
+    let live = true;
+    const img = new Image();
+    const done = () => live && setShownView(view);
+    img.onload = done;
+    img.onerror = done;
+    img.src = views[view].frame;
+    return () => {
+      live = false;
+    };
+  }, [view, shownView]);
   const pots = useGrowth(true, views.pots.path);
   const slope = useGrowth(true, views.slope.path);
   const phone = usePhone();
-  const shown = view === "pots" ? pots : slope;
+  const shown = shownView === "pots" ? pots : slope;
   const { data, error, loading, retry } = shown;
   const results = { pots: pots.data, slope: slope.data };
   const heights = treeSeries(results, "heightCm");
@@ -323,22 +338,24 @@ export default function PlantsPage({ sample = false, dark = false }) {
       hour: "2-digit",
       minute: "2-digit",
     });
-  const box = phone ? views[view].tight : views[view].box;
+  const box = phone ? views[shownView].tight : views[shownView].box;
   return (
     <section className="g-page plants-page" aria-label="Plants">
       <h2 className="sr-only">Plant size</h2>
       <figure className="plants-frame">
         {data ? (
           <svg
+            key={shownView}
+            className="plants-frame-art"
             viewBox={box}
             preserveAspectRatio="xMidYMid slice"
             role="img"
-            aria-label={`${view === "pots" ? "Night view of both pots" : "Daylight view of Ghaf and Sidr"}, measured ${stamp}`}
+            aria-label={`${shownView === "pots" ? "Night view of both pots" : "Daylight view of Ghaf and Sidr"}, measured ${stamp}`}
           >
-            <image href={views[view].frame} {...FRAME} />
+            <image href={views[shownView].frame} {...FRAME} />
             <GrowthMarks
               plants={data.plants}
-              labelSize={phone ? (view === "pots" ? 30 : 26) : 40}
+              labelSize={phone ? (shownView === "pots" ? 30 : 26) : 40}
             />
           </svg>
         ) : (
@@ -367,10 +384,12 @@ export default function PlantsPage({ sample = false, dark = false }) {
         />
         {data && (
           <figcaption className="plants-caption">
-            {view === "pots" ? "Camera 1, 4K night" : "Camera 2, 4K daylight"},{" "}
-            {stamp}
+            {shownView === "pots"
+              ? "Camera 1, 4K night"
+              : "Camera 2, 4K daylight"}
+            , {stamp}
             <InfoTip label="How these values are measured">
-              {view === "pots" ? (
+              {shownView === "pots" ? (
                 <>
                   Camera estimate, measured from the pot rim. Scale assumes pots{" "}
                   {format(data.potWidths.left, 0)} cm and{" "}
