@@ -26,6 +26,7 @@ function SoilScene({ trees, dark }) {
       setFailed(false);
       scene.current = createGardenScene(host.current, dark, markers.current, {
         focus: TREE_VIEW,
+        canopy: new URLSearchParams(location.search).get("canopy") !== "off",
       });
       scene.current.setLabelsVisible(true);
     } catch {

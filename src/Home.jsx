@@ -44,6 +44,7 @@ export default function Home({
         view,
         sunHour,
         onSunTime: setSunHour,
+        canopy: new URLSearchParams(location.search).get("canopy") !== "off",
       });
     } catch {
       setError(true);
