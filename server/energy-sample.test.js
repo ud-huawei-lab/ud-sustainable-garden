@@ -71,7 +71,7 @@ test("the energy page lists devices but shows device power only with sample data
     );
   const off = render(false);
   assert.ok(off.includes("Site uses"));
-  assert.ok(off.includes("+2.42"));
+  assert.match(off, /2\.42 kW|2,420 W/);
   // Devices are listed by name with no number until a smart plug measures them.
   for (const name of deviceNames) assert.ok(off.includes(name), name);
   assert.ok(off.includes("No plug yet"));

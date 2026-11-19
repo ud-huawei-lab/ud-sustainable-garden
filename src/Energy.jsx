@@ -773,60 +773,6 @@ const FLOW_SCALE = 4000;
 const strokeFor = (watts) =>
   1.5 + 7 * Math.min(1, Math.max(0, watts) / FLOW_SCALE);
 
-function Card({ x, y, w, h, name, value, unit, sub, dashed, rows, compact }) {
-  return (
-    <g>
-      <rect
-        className={`energy-card${dashed ? " dashed" : ""}`}
-        x={x + 0.5}
-        y={y + 0.5}
-        width={w - 1}
-        height={h - 1}
-        rx={10}
-      />
-      <text
-        className="energy-card-name"
-        x={x + 14}
-        y={compact ? y + h / 2 + 4 : y + 22}
-      >
-        {name}
-      </text>
-      {value != null && (
-        <text className="energy-card-value" x={x + 14} y={y + 50}>
-          {value}
-          <tspan className="energy-card-unit" dx={4}>
-            {unit}
-          </tspan>
-        </text>
-      )}
-      {sub && (
-        <text className="energy-card-sub" x={x + 14} y={y + 70}>
-          {sub}
-        </text>
-      )}
-      {rows?.map((row, i) => (
-        <g key={row.name}>
-          <text
-            className={`energy-card-row${row.note ? " muted" : ""}`}
-            x={x + 14}
-            y={y + 98 + i * 20}
-          >
-            {row.name}
-          </text>
-          <text
-            className={`energy-card-row value${row.note ? " muted" : ""}`}
-            x={x + w - 14}
-            y={y + 98 + i * 20}
-            textAnchor="end"
-          >
-            {row.note ?? powerText(row.watts)}
-          </text>
-        </g>
-      ))}
-    </g>
-  );
-}
-
 function Link({ d, watts, color, label, lx, ly, anchor = "middle", end, dir }) {
   const live = watts != null && watts > 0;
   const width = live ? strokeFor(watts) : 1.2;
@@ -835,7 +781,9 @@ function Link({ d, watts, color, label, lx, ly, anchor = "middle", end, dir }) {
   const arrow =
     dir === "up"
       ? `M${ex - head} ${ey + head * 1.6}L${ex} ${ey}L${ex + head} ${ey + head * 1.6}Z`
-      : `M${ex - head * 1.6} ${ey - head}L${ex} ${ey}L${ex - head * 1.6} ${ey + head}Z`;
+      : dir === "left"
+        ? `M${ex + head * 1.6} ${ey - head}L${ex} ${ey}L${ex + head * 1.6} ${ey + head}Z`
+        : `M${ex - head * 1.6} ${ey - head}L${ex} ${ey}L${ex - head * 1.6} ${ey + head}Z`;
   return (
     <g>
       <path
@@ -858,34 +806,70 @@ function Link({ d, watts, color, label, lx, ly, anchor = "middle", end, dir }) {
   );
 }
 
-function FlowDiagram({ values, devices, night, irradiance, usedToday }) {
+// One small card in the flow: name and a status line on the left, an optional
+// value on the right.
+function RowCard({ x, y, w, h, name, sub, value }) {
+  return (
+    <g>
+      <rect
+        className="energy-card"
+        x={x + 0.5}
+        y={y + 0.5}
+        width={w - 1}
+        height={h - 1}
+        rx={3}
+      />
+      <text className="energy-row-name" x={x + 12} y={y + h / 2 - 3}>
+        {name}
+      </text>
+      {sub && (
+        <text className="energy-card-sub" x={x + 12} y={y + h / 2 + 13}>
+          {sub}
+        </text>
+      )}
+      {value && (
+        <text
+          className="energy-row-value"
+          x={x + w - 12}
+          y={y + h / 2 + 7}
+          textAnchor="end"
+        >
+          {value}
+        </text>
+      )}
+    </g>
+  );
+}
+
+// Bus layout: power in (solar) on the left feeds a vertical line; the battery
+// and each device branch off to the right. The battery keeps its place and
+// only its arrow turns round when it feeds the site.
+function FlowDiagram({ values, devices, night, irradiance }) {
   const [ref, width] = useWidth(480);
   const narrow = width < 420;
-  const lw = narrow ? 112 : 150;
-  const rw = narrow ? 148 : 190;
+  const lw = narrow ? 104 : 140;
+  const rw = Math.round(Math.min(narrow ? 160 : 210, width * 0.46));
   const rx = width - rw;
-  const card = narrow ? 82 : 90;
-  const siteH = devices ? card + 8 + devices.length * 20 : card;
-  const siteY = 0;
-  const gap = narrow ? 64 : 100;
-  const battY = siteY + siteH + gap;
-  const height = battY + card + 2;
-  const solarY = Math.round((siteY + battY + card) / 2 - card / 2);
+  const busX = Math.round(lw + (rx - lw) * 0.42);
+  const head = 22;
+  const ch = narrow ? 44 : 48;
+  const gap = 10;
+  const rows = 1 + devices.length;
+  const rowY = (i) => head + i * (ch + gap);
+  const top = rowY(0) + ch / 2;
+  const bottom = rowY(rows - 1) + ch / 2;
+  const mid = Math.round((top + bottom) / 2);
+  const height = bottom + ch / 2 + 58;
   const links = flowLinks(values);
-  const sCy = solarY + card / 2;
-  const curve = (x0, y0, x1, y1) => {
-    const mx = (x0 + x1) / 2;
-    return `M${x0} ${y0}C${mx} ${y0} ${mx} ${y1} ${x1} ${y1}`;
-  };
-  const toSiteY = siteY + siteH - 26;
-  const toBattY = battY + card / 2;
-  const x0 = lw + 4;
-  const x1 = rx - 4;
-  const vx = rx + rw / 2;
-  const [solarValue, solarUnit] = [kw(values.solar), "kW"];
-  const [siteValue, siteUnit] = power(values.load, Infinity);
   const state = links.batteryState;
+  const charge = values.charge;
   const label = (watts) => (watts ? powerText(watts) : null);
+  const solarLabel =
+    values.solar == null
+      ? null
+      : values.solar >= 1000
+        ? `${kw(values.solar)} kW`
+        : powerText(values.solar);
   return (
     <div ref={ref} className="energy-flow">
       <svg
@@ -899,74 +883,86 @@ function FlowDiagram({ values, devices, night, irradiance, usedToday }) {
             : `Solar ${powerText(values.solar)}. The site uses ${powerText(values.load)}. The battery is at ${format(values.soc, 0)} % and ${state || "not reporting"}.`
         }
       >
+        <text className="energy-flow-head" x={0} y={12}>
+          Power in
+        </text>
+        <text className="energy-flow-head" x={rx} y={12}>
+          Power out
+        </text>
+        <line className="energy-bus" x1={busX} y1={top} x2={busX} y2={bottom} />
         <Link
-          d={`M${vx} ${battY - 3}L${vx} ${siteY + siteH + 9}`}
-          watts={links.batteryToSite}
-          color="var(--energy-battery)"
-          label={label(links.batteryToSite)}
-          lx={vx - 10}
-          ly={siteY + siteH + gap / 2 + 4}
-          anchor="end"
-          end={[vx, siteY + siteH + 3]}
-          dir="up"
-        />
-        <Link
-          d={curve(x0, sCy - 14, x1 - 8, toSiteY)}
-          watts={links.solarToSite}
+          d={`M${lw + 2} ${mid}L${busX - 3} ${mid}`}
+          watts={values.solar}
           color="var(--energy-solar)"
-          label={
-            label(links.solarToSite) || (values.solar === 0 ? "0 W" : null)
-          }
-          lx={x1 - 12}
-          ly={toSiteY - 10}
+          label={solarLabel}
+          lx={busX - 8}
+          ly={mid - 10}
           anchor="end"
-          end={[x1, toSiteY]}
+          end={[busX - 3, mid]}
         />
-        <Link
-          d={curve(x0, sCy + 14, x1 - 8, toBattY)}
-          watts={links.solarToBattery}
-          color="var(--energy-solar)"
-          label={label(links.solarToBattery)}
-          lx={x1 - 12}
-          ly={toBattY + 20}
-          anchor="end"
-          end={[x1, toBattY]}
-        />
-        <Card
+        {state === "discharging" ? (
+          <Link
+            d={`M${rx - 2} ${top}L${busX + 4} ${top}`}
+            watts={-charge}
+            color="var(--energy-battery)"
+            label={label(-charge)}
+            lx={busX + 10}
+            ly={top - 8}
+            anchor="start"
+            end={[busX + 4, top]}
+            dir="left"
+          />
+        ) : (
+          <Link
+            d={`M${busX} ${top}L${rx - 3} ${top}`}
+            watts={state === "charging" ? charge : 0}
+            color="var(--energy-solar)"
+            label={
+              label(state === "charging" ? charge : 0) ||
+              (charge == null ? null : "0 W")
+            }
+            lx={busX + 10}
+            ly={top - 8}
+            anchor="start"
+            end={[rx - 3, top]}
+          />
+        )}
+        {devices.map((d, i) => {
+          const y = rowY(i + 1) + ch / 2;
+          return (
+            <Link
+              key={d.name}
+              d={`M${busX} ${y}L${rx - 3} ${y}`}
+              watts={d.watts}
+              color="var(--energy-solar)"
+              label={d.watts == null ? null : powerText(d.watts)}
+              lx={busX + 10}
+              ly={y - 8}
+              anchor="start"
+              end={[rx - 3, y]}
+            />
+          );
+        })}
+        <RowCard
           x={0}
-          y={solarY}
+          y={mid - ch / 2 - 6}
           w={lw}
-          h={card}
+          h={ch + 12}
           name="Solar"
-          value={solarValue}
-          unit={solarUnit}
           sub={
             night
               ? "Night"
               : irradiance == null
                 ? "No sunlight reading"
-                : `${format(irradiance, 0)} W/m²${narrow ? "" : " sunlight"}`
+                : `${format(irradiance, 0)} W/m²`
           }
         />
-        <Card
+        <RowCard
           x={rx}
-          y={siteY}
+          y={rowY(0)}
           w={rw}
-          h={siteH}
-          name="Site uses"
-          value={siteValue}
-          unit={siteUnit}
-          sub={night ? "At 02:00" : `${format(usedToday)} kWh today`}
-          rows={devices}
-        />
-        <Card
-          x={rx}
-          y={battY}
-          w={rw}
-          h={card}
-          name={`Battery ${format(values.soc, 0)} %`}
-          value={signedKw(values.charge)}
-          unit="kW"
+          h={ch}
+          name="Battery"
           sub={
             state === "charging"
               ? "Charging"
@@ -976,7 +972,35 @@ function FlowDiagram({ values, devices, night, irradiance, usedToday }) {
                   ? "Idle"
                   : "Not reporting"
           }
+          value={values.soc == null ? MISSING : `${format(values.soc, 0)} %`}
         />
+        {devices.map((d, i) => (
+          <RowCard
+            key={d.name}
+            x={rx}
+            y={rowY(i + 1)}
+            w={rw}
+            h={ch}
+            name={d.name}
+            sub={d.note ?? (d.watts > 0 ? "Running" : "Off")}
+          />
+        ))}
+        <text
+          className="energy-card-sub"
+          x={busX}
+          y={bottom + ch / 2 + 22}
+          textAnchor="middle"
+        >
+          Site uses
+        </text>
+        <text
+          className="energy-site-value"
+          x={busX}
+          y={bottom + ch / 2 + 48}
+          textAnchor="middle"
+        >
+          {powerText(values.load)}
+        </text>
       </svg>
     </div>
   );
@@ -1040,7 +1064,6 @@ function PowerFlow({ live, irradiance, history, sample }) {
         devices={devices}
         night={night}
         irradiance={irradiance}
-        usedToday={live.usedToday}
       />
     );
   return (
