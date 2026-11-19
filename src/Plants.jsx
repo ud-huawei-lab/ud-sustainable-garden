@@ -1,31 +1,45 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { format, time } from "./data.js";
 import GrowthMarks from "./GrowthMarks.jsx";
 import { sampleNights, SHOW_SAMPLE_GROWTH } from "./growthSample.js";
 import { Chart } from "./History.jsx";
 import InfoTip from "./InfoTip.jsx";
 import Skeleton from "./Skeleton.jsx";
-import { Panel, Stat } from "./Weather.jsx";
+import { Head, Reading, Row, Seg } from "./ui.jsx";
 
-const POTS_VIEW = "1780 1170 1060 890";
-const SLOPE_VIEW = "1450 650 1100 924";
+// Soil loads the 3D scene, so it only loads while the Sample data switch is on.
+const SoilSection = lazy(() => import("./Soil.jsx"));
+
 const FRAME = { width: 3840, height: 2160 };
+// Wide crops for the desktop frame; the tight crops fit a phone.
 const views = {
-  pots: { path: "", frame: "/api/growth/frame", box: POTS_VIEW },
-  slope: { path: "/slope", frame: "/api/growth/slope/frame", box: SLOPE_VIEW },
+  pots: {
+    path: "",
+    frame: "/api/growth/frame",
+    box: "1060 1170 2500 890",
+    tight: "1780 1170 1060 890",
+  },
+  slope: {
+    path: "/slope",
+    frame: "/api/growth/slope/frame",
+    box: "710 650 2590 924",
+    tight: "1450 650 1100 924",
+  },
 };
 const measures = [
   ["heightCm", "Height", "cm"],
   ["widthCm", "Width", "cm"],
   ["coverage", "Leaf cover", "%"],
 ];
-const dayLabel = {
-  day: "numeric",
-  month: "short",
-  hour: undefined,
-  minute: undefined,
-};
-
+const trees = [
+  { view: "pots", id: "left", key: "mango", where: "Left pot" },
+  { view: "pots", id: "right", key: "lime", where: "Right pot" },
+  { view: "slope", id: "left", key: "ghaf", where: "Slope, channel" },
+  { view: "slope", id: "right", key: "sidr", where: "Slope, rise" },
+];
+const treeColors = trees.map(({ key }) => `var(--tree-${key})`);
+const DAY = 86400000;
+const DAYS = 30;
 export function useGrowth(enabled = true, path = "") {
   // Data stays tied to its path, so a new view never renders the old result.
   const [loaded, setLoaded] = useState(null);
@@ -59,104 +73,248 @@ export function useGrowth(enabled = true, path = "") {
 }
 
 const percent = (value) => (value == null ? null : value * 100);
+const dayTime = (date) => Date.parse(`${date}T00:00:00+04:00`);
 
-function trend(data, nights, key) {
-  const value = (night, id) => {
-    const reading = night.plants[id]?.[key];
-    return key === "coverage" ? percent(reading) : (reading ?? null);
-  };
-  const series = data.plants.map(({ id, name }) => ({
-    name,
-    points: nights.map((night) => ({
-      time: Date.parse(`${night.date}T00:00:00+04:00`),
-      value: value(night, id),
-    })),
-  }));
-  return {
-    start: series[0].points[0].time,
-    end: series[0].points.at(-1).time,
-    series,
-  };
+function usePhone() {
+  const query = "(max-width: 700px)";
+  const [phone, setPhone] = useState(
+    () => typeof matchMedia === "function" && matchMedia(query).matches,
+  );
+  useEffect(() => {
+    const list = matchMedia(query);
+    const changed = () => setPhone(list.matches);
+    list.addEventListener("change", changed);
+    return () => list.removeEventListener("change", changed);
+  }, []);
+  return phone;
 }
 
-function Growth({ data, sample, measure, setMeasure }) {
-  const nights = sample ? sampleNights(data) : data.nights;
-  if (nights.filter((night) => night.status === "ok").length < 2)
-    return (
-      <>
-        <h2 className="panel-title">Growth</h2>
-        <p className="secondary">
-          The growth chart starts after the second measurement. Each job runs
-          once a day.
-        </p>
-      </>
+// Nights for one camera view. The pots use the approved sample history for the
+// pitch; its last night is the real latest measurement.
+function nightsOf(view, data) {
+  if (!data) return [];
+  return view === "pots" && SHOW_SAMPLE_GROWTH
+    ? sampleNights(data)
+    : data.nights;
+}
+
+// One value per tree per day for the last 30 days. Missing nights stay gaps.
+function treeSeries(results, key) {
+  const latest = Math.max(
+    ...Object.values(results)
+      .filter(Boolean)
+      .map((data) => dayTime(data.date)),
+  );
+  if (!Number.isFinite(latest)) return null;
+  const days = Array.from(
+    { length: DAYS },
+    (_, i) => latest - (DAYS - 1 - i) * DAY,
+  );
+  const series = trees.map((tree) => {
+    const data = results[tree.view];
+    const byDay = new Map(
+      nightsOf(tree.view, data)
+        .filter((night) => night.status === "ok")
+        .map((night) => [dayTime(night.date), night.plants[tree.id]]),
     );
-  const [key, label, unit] = measures.find(([id]) => id === measure);
-  return (
-    <>
-      <div className="plants-growth-head">
-        <h2 className="panel-title">Growth</h2>
-        <div
-          className="range-control water-switch"
-          role="group"
-          aria-label="Growth measure"
-        >
-          {measures.map(([id, text]) => (
-            <button
-              key={id}
-              className={measure === id ? "selected" : ""}
-              aria-pressed={measure === id}
-              onClick={() => setMeasure(id)}
-            >
-              {text}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="plants-chart">
-        <Chart
-          data={trend(data, nights, key)}
-          metric={{ label, unit, daily: true, quiet: true }}
-        />
-        <ul className="plants-legend">
-          {data.plants.map(({ id, name }) => (
-            <li key={id} data-plant={id}>
-              {name}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </>
-  );
+    const name =
+      data?.plants.find((plant) => plant.id === tree.id)?.name ??
+      tree.key.charAt(0).toUpperCase() + tree.key.slice(1);
+    return {
+      name,
+      points: days.map((time) => {
+        const reading = byDay.get(time)?.[key];
+        return {
+          time,
+          value: key === "coverage" ? percent(reading) : (reading ?? null),
+        };
+      }),
+    };
+  });
+  return { start: days[0], end: days.at(-1), series };
 }
 
-function Tile({ view, selected, onSelect, title, note }) {
+function Spark({ points, label }) {
+  const shown = points.filter((p) => p.value != null);
+  if (shown.length < 2) return null;
+  const values = shown.map((p) => p.value);
+  const low = Math.floor(Math.min(...values));
+  const high = Math.ceil(Math.max(...values));
+  const span = Math.max(1, high - low);
+  const W = 300;
+  const H = 96;
+  const left = 30;
+  const x = (i) => left + ((W - left - 6) * i) / (points.length - 1);
+  const y = (v) => 8 + (H - 30) * (1 - (v - low) / span);
+  let move = true;
+  const d = points
+    .map((p, i) => {
+      if (p.value == null) {
+        move = true;
+        return "";
+      }
+      const step = `${move ? "M" : "L"}${x(i).toFixed(1)} ${y(p.value).toFixed(1)}`;
+      move = false;
+      return step;
+    })
+    .join("");
+  const lastIndex = points.findLastIndex((p) => p.value != null);
   return (
-    <button
-      className="plants-camera"
-      aria-pressed={selected === view}
-      onClick={() => onSelect(view)}
+    <svg
+      className="tree-spark"
+      viewBox={`0 0 ${W} ${H}`}
+      role="img"
+      aria-label={`${label}: ${format(shown[0].value, 0)} to ${format(shown.at(-1).value, 0)} cm`}
     >
-      <svg
-        viewBox={views[view].box}
-        preserveAspectRatio="xMidYMid slice"
-        aria-hidden="true"
-      >
-        <image href={views[view].frame} {...FRAME} />
-      </svg>
-      <span>
-        <strong>{title}</strong>
-        <small>{note}</small>
-      </span>
-    </button>
+      {[low, high].map((v) => (
+        <g key={v}>
+          <line
+            className="chart-grid"
+            x1={left}
+            x2={W - 6}
+            y1={y(v)}
+            y2={y(v)}
+          />
+          <text x={left - 6} y={y(v) + 4} textAnchor="end">
+            {v}
+          </text>
+        </g>
+      ))}
+      <path className="tree-spark-line" d={d} />
+      <circle
+        className="tree-spark-end"
+        cx={x(lastIndex)}
+        cy={y(points[lastIndex].value)}
+        r="3"
+      />
+      <text x={left} y={H - 4}>
+        {time(points[0].time, {
+          day: "numeric",
+          month: "short",
+          hour: undefined,
+          minute: undefined,
+        })}
+      </text>
+      <text x={W - 6} y={H - 4} textAnchor="end">
+        {time(points.at(-1).time, {
+          day: "numeric",
+          month: "short",
+          hour: undefined,
+          minute: undefined,
+        })}
+      </text>
+    </svg>
   );
 }
 
-export default function PlantsPage() {
-  const [view, setView] = useState("pots");
-  const { data, error, loading, retry } = useGrowth(true, views[view].path);
+function TreeCard({ tree, result, heights }) {
+  const plant = result.data?.plants.find(({ id }) => id === tree.id);
+  const name =
+    plant?.name ?? tree.key.charAt(0).toUpperCase() + tree.key.slice(1);
+  return (
+    <section className="tree-card" aria-labelledby={`tree-${tree.key}`}>
+      <div className="tree-name">
+        <h3 id={`tree-${tree.key}`}>{name}</h3>
+        <span>{tree.where}</span>
+      </div>
+      {plant ? (
+        <>
+          <Reading value={format(plant.heightCm, 0)} unit="cm tall" />
+          <dl className="g-rows">
+            <Row k="Width" v={`${format(plant.widthCm, 0)} cm`} />
+            <Row
+              k="Canopy"
+              v={`${format(plant.canopyCm2 == null ? null : plant.canopyCm2 / 10000, 2)} m²`}
+            />
+            <Row k="Leaf cover" v={`${format(percent(plant.coverage), 0)} %`} />
+          </dl>
+          {heights && (
+            <>
+              <p className="tree-chart-title">Height, 30 days</p>
+              <Spark
+                points={heights.points}
+                label={`${name} height, 30 days`}
+              />
+            </>
+          )}
+        </>
+      ) : result.loading ? (
+        <Skeleton kind="chart" label={`Loading ${name}`} />
+      ) : (
+        <p className="g-note">Measurement unavailable.</p>
+      )}
+    </section>
+  );
+}
+
+function Compare({ results }) {
   const [measure, setMeasure] = useState("heightCm");
-  const pots = view === "pots";
+  const [key, label, unit] = measures.find(([id]) => id === measure);
+  const chart = treeSeries(results, key);
+  const nights = chart
+    ? Math.max(
+        ...chart.series.map(
+          (s) => s.points.filter((p) => p.value != null).length,
+        ),
+      )
+    : 0;
+  return (
+    <section className="g-panel plants-compare" aria-labelledby="compare-title">
+      <Head
+        title={`${label}, all trees, 30 days`}
+        id="compare-title"
+        info="Measured from the daily camera snapshots. Mango and Lime come from the Camera 1 night frame, Ghaf and Sidr from the Camera 2 daylight frame, which gives a coarser size. Missing nights stay as gaps."
+      >
+        {chart && (
+          <span className="g-legend">
+            {chart.series.map((s, i) => (
+              <span key={s.name}>
+                <i className="g-sw" style={{ background: treeColors[i] }} />
+                {s.name}
+              </span>
+            ))}
+          </span>
+        )}
+        <Seg
+          label="Growth measure"
+          options={measures.map(([id, text]) => [id, text])}
+          value={measure}
+          onChange={setMeasure}
+        />
+      </Head>
+      {chart && nights >= 2 ? (
+        <Chart
+          data={chart}
+          metric={{
+            label,
+            unit,
+            daily: true,
+            quiet: true,
+            endLabels: true,
+            colors: treeColors,
+            decimals: 0,
+          }}
+        />
+      ) : (
+        <p className="g-note">
+          {Object.values(results).some(Boolean)
+            ? "The growth chart starts after the second measurement. Each job runs once a day."
+            : "Plant measurements are unavailable right now."}
+        </p>
+      )}
+    </section>
+  );
+}
+
+export default function PlantsPage({ sample = false, dark = false }) {
+  const [view, setView] = useState("pots");
+  const pots = useGrowth(true, views.pots.path);
+  const slope = useGrowth(true, views.slope.path);
+  const phone = usePhone();
+  const shown = view === "pots" ? pots : slope;
+  const { data, error, loading, retry } = shown;
+  const results = { pots: pots.data, slope: slope.data };
+  const heights = treeSeries(results, "heightCm");
   const stamp =
     data &&
     time(data.capturedAt, {
@@ -165,113 +323,105 @@ export default function PlantsPage() {
       hour: "2-digit",
       minute: "2-digit",
     });
+  const box = phone ? views[view].tight : views[view].box;
   return (
-    <section className="plants-page" aria-label="Plant size">
-      <div className="plants-view">
-        <figure className="plants-figure">
-          {data ? (
-            <svg
-              className="plants-frame"
-              viewBox={views[view].box}
-              role="img"
-              aria-label={`${pots ? "Night view of both pots" : "Daylight view of Ghaf and Sidr"}, measured ${time(data.capturedAt, dayLabel)}`}
-            >
-              <image href={views[view].frame} {...FRAME} />
-              <GrowthMarks plants={data.plants} labelSize={pots ? 30 : 26} />
-            </svg>
-          ) : (
-            <div className="plants-frame plants-frame-empty">
-              {loading ? (
-                <Skeleton kind="scene" label="Loading plant measurements" />
-              ) : (
-                <div className="chart-empty">
-                  <p>{error}</p>
-                  <button className="quiet-button" onClick={retry}>
-                    Try again
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-          {data && (
-            <figcaption className="plants-caption">
-              Measured from the{" "}
-              {pots ? "Camera 1 4K night" : "Camera 2 4K daylight"} frame,{" "}
-              {stamp}.
-              <InfoTip label="How these values are measured">
-                {pots ? (
-                  <>
-                    Camera estimate, measured from the pot rim. Scale assumes
-                    pots {format(data.potWidths.left, 0)} cm and{" "}
-                    {format(data.potWidths.right, 0)} cm wide.
-                  </>
-                ) : (
-                  <>
-                    Camera estimate from SAM 2.1, measured from the trunk base.
-                    Scale assumes Ghaf started at{" "}
-                    {format(data.referenceHeights.left, 0)} cm and Sidr at{" "}
-                    {format(data.referenceHeights.right, 0)} cm.
-                  </>
-                )}{" "}
-                Leaf cover shows fullness, not a leaf count.
-              </InfoTip>
-            </figcaption>
-          )}
-        </figure>
-        <div
-          className="plants-cameras"
-          role="group"
-          aria-label="Measured camera"
-        >
-          <Tile
-            view="pots"
-            selected={view}
-            onSelect={setView}
-            title="Mango & Lime"
-            note="Camera 1"
-          />
-          <Tile
-            view="slope"
-            selected={view}
-            onSelect={setView}
-            title="Ghaf & Sidr"
-            note="Camera 2"
-          />
-        </div>
-      </div>
-      {data && (
-        <div className="plants-side">
-          {data.plants.map((plant) => (
-            <Panel key={plant.id} title={plant.name} className="plants-card">
-              <p className="medium-reading">
-                {format(plant.heightCm, 0)}
-                <span> cm tall</span>
-              </p>
-              <dl className="stat-row">
-                <Stat label="Width">{format(plant.widthCm, 0)} cm</Stat>
-                <Stat label="Canopy">
-                  {format(
-                    plant.canopyCm2 == null ? null : plant.canopyCm2 / 10000,
-                    2,
-                  )}{" "}
-                  m²
-                </Stat>
-                <Stat label="Leaf cover">
-                  {format(percent(plant.coverage), 0)}%
-                </Stat>
-              </dl>
-            </Panel>
-          ))}
-          <Panel className="plants-growth">
-            <Growth
-              data={data}
-              sample={pots && SHOW_SAMPLE_GROWTH}
-              measure={measure}
-              setMeasure={setMeasure}
+    <section className="g-page plants-page" aria-label="Plants">
+      <h2 className="sr-only">Plant size</h2>
+      <figure className="plants-frame">
+        {data ? (
+          <svg
+            viewBox={box}
+            preserveAspectRatio="xMidYMid slice"
+            role="img"
+            aria-label={`${view === "pots" ? "Night view of both pots" : "Daylight view of Ghaf and Sidr"}, measured ${stamp}`}
+          >
+            <image href={views[view].frame} {...FRAME} />
+            <GrowthMarks
+              plants={data.plants}
+              labelSize={phone ? (view === "pots" ? 30 : 26) : 40}
             />
-          </Panel>
-        </div>
-      )}
+          </svg>
+        ) : (
+          <div className="plants-frame-empty">
+            {loading ? (
+              <Skeleton kind="scene" label="Loading plant measurements" />
+            ) : (
+              <div className="chart-empty">
+                <p>{error}</p>
+                <button className="quiet-button" onClick={retry}>
+                  Try again
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+        <Seg
+          label="Measured camera"
+          className="plants-switch"
+          options={[
+            ["pots", "Mango and Lime"],
+            ["slope", "Ghaf and Sidr"],
+          ]}
+          value={view}
+          onChange={setView}
+        />
+        {data && (
+          <figcaption className="plants-caption">
+            {view === "pots" ? "Camera 1, 4K night" : "Camera 2, 4K daylight"},{" "}
+            {stamp}
+            <InfoTip label="How these values are measured">
+              {view === "pots" ? (
+                <>
+                  Camera estimate, measured from the pot rim. Scale assumes pots{" "}
+                  {format(data.potWidths.left, 0)} cm and{" "}
+                  {format(data.potWidths.right, 0)} cm wide.
+                </>
+              ) : (
+                <>
+                  Camera estimate from SAM 2.1, measured from the trunk base.
+                  Scale assumes Ghaf started at{" "}
+                  {format(data.referenceHeights.left, 0)} cm and Sidr at{" "}
+                  {format(data.referenceHeights.right, 0)} cm.
+                </>
+              )}{" "}
+              Leaf cover shows fullness, not a leaf count.
+            </InfoTip>
+          </figcaption>
+        )}
+      </figure>
+      <div className="plants-trees">
+        {trees.map((tree, i) => (
+          <TreeCard
+            key={tree.key}
+            tree={tree}
+            result={tree.view === "pots" ? pots : slope}
+            heights={heights?.series[i]}
+          />
+        ))}
+      </div>
+      <Compare results={results} />
+      <section id="soil" className="plants-soil" aria-labelledby="soil-title">
+        <Head
+          title="Soil moisture"
+          id="soil-title"
+          info="Soil moisture needs one sensor at each tree. Bands need calibrating for each pot."
+        />
+        {sample ? (
+          <Suspense
+            fallback={<Skeleton kind="chart" label="Loading soil moisture" />}
+          >
+            <SoilSection sample={sample} dark={dark} />
+          </Suspense>
+        ) : (
+          <div className="g-panel plants-soil-empty">
+            <p className="soil-empty-title">No soil sensors yet</p>
+            <p className="g-note">
+              Soil moisture appears here once a sensor is installed at each
+              tree.
+            </p>
+          </div>
+        )}
+      </section>
     </section>
   );
 }

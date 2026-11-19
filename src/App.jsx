@@ -6,33 +6,27 @@ import {
   Cctv,
   Map as MapIcon,
   X,
-  Gauge,
   LogOut,
   Droplets,
   Sprout,
-  Shovel,
   Zap,
 } from "lucide-react";
 import { useReadings } from "./data.js";
-import { Headline, Solar, WindPanel, RainPanel, AirPanel } from "./Weather.jsx";
+import WeatherPage from "./Weather.jsx";
 import History from "./History.jsx";
 import Cameras from "./Cameras.jsx";
-import ReadingPage from "./Sensors.jsx";
 import Skeleton from "./Skeleton.jsx";
 import Assistant from "./Assistant.jsx";
 import WaterPage from "./Water.jsx";
 import PlantsPage from "./Plants.jsx";
 import EnergyPage from "./Energy.jsx";
 const Home = lazy(() => import("./Home.jsx"));
-const SoilPage = lazy(() => import("./Soil.jsx"));
 const pages = {
   home: "Garden: digital twin",
   water: "Water: air moisture and plant demand",
   energy: "Energy: solar and battery",
-  plants: "Plants: plant size",
-  soil: "Soil: soil moisture",
-  overview: "Weather: current readings",
-  readings: "Readings: values and history",
+  plants: "Plants: plant size and soil moisture",
+  weather: "Weather: current conditions and all readings",
   cameras: "Cameras: garden CCTV",
 };
 const navItems = [
@@ -40,15 +34,27 @@ const navItems = [
   ["water", "Water", Droplets],
   ["energy", "Energy", Zap],
   ["plants", "Plants", Sprout],
-  ["soil", "Soil", Shovel],
-  ["overview", "Weather", CloudSun],
-  ["readings", "Readings", Gauge],
+  ["weather", "Weather", CloudSun],
   ["cameras", "Cameras", Cctv],
 ];
-const currentPage = () => {
+// Old pages were merged. Their hashes redirect to the new page and, where it
+// helps, to the section that holds the old content.
+const redirects = {
+  soil: ["plants", "soil"],
+  overview: ["weather", null],
+  readings: ["weather", "all-readings"],
+  history: ["weather", "all-readings"],
+  reading: ["weather", "all-readings"],
+  columnar: ["weather", "all-readings"],
+};
+const resolveRoute = () => {
   const route = location.hash.replace("#/", "");
-  if (["history", "reading", "columnar"].includes(route)) return "readings";
-  return Object.hasOwn(pages, route) ? route : "home";
+  if (Object.hasOwn(redirects, route)) {
+    const [page, section] = redirects[route];
+    history.replaceState(null, "", `#/${page}`);
+    return { page, section };
+  }
+  return { page: Object.hasOwn(pages, route) ? route : "home", section: null };
 };
 
 export default function App({ onSignOut, signingOut }) {
@@ -60,13 +66,14 @@ export default function App({ onSignOut, signingOut }) {
       return false;
     }
   });
-  const [page, setPage] = useState(currentPage);
+  const [route, setRoute] = useState(resolveRoute);
+  const page = route.page;
   const [metric, setMetric] = useState(null);
   const [sample, setSample] = useState(false);
   const dialog = useRef(null);
   useEffect(() => {
     const changed = () => {
-      setPage(currentPage());
+      setRoute(resolveRoute());
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", changed);
@@ -81,7 +88,21 @@ export default function App({ onSignOut, signingOut }) {
   useEffect(() => {
     if (metric && !dialog.current.open) dialog.current.showModal();
   }, [metric]);
-  const fullPage = page === "plants" || page === "water" || page === "soil";
+  // A redirected route scrolls to its section once that section has rendered.
+  useEffect(() => {
+    if (!route.section) return;
+    let frame;
+    const started = performance.now();
+    const seek = () => {
+      const target = document.getElementById(route.section);
+      if (target) target.scrollIntoView({ block: "start" });
+      else if (performance.now() - started < 4000)
+        frame = requestAnimationFrame(seek);
+    };
+    frame = requestAnimationFrame(seek);
+    return () => cancelAnimationFrame(frame);
+  }, [route]);
+  const fullPage = page === "plants" || page === "water";
   const navigate = (target) => {
     location.hash = `/${target}`;
   };
@@ -206,35 +227,13 @@ export default function App({ onSignOut, signingOut }) {
             onHistory={showHistory}
           />
         )}
-        {page === "plants" && <PlantsPage />}
-        {page === "soil" && (
-          <Suspense
-            fallback={<Skeleton kind="chart" label="Loading soil moisture" />}
-          >
-            <SoilPage sample={sample} dark={dark} />
-          </Suspense>
-        )}
-        {page === "overview" && !data.fetchedAt && !data.error ? (
-          <Skeleton kind="overview" />
-        ) : (
-          page === "overview" && (
-            <>
-              <div className="weather-grid">
-                <Headline entities={data.entities} onHistory={showHistory} />
-                <Solar entities={data.entities} onHistory={showHistory} />
-                <WindPanel entities={data.entities} onHistory={showHistory} />
-                <RainPanel entities={data.entities} onHistory={showHistory} />
-                <AirPanel entities={data.entities} onHistory={showHistory} />
-              </div>
-            </>
-          )
-        )}
-        {page === "readings" && !data.fetchedAt && !data.error ? (
-          <Skeleton />
-        ) : (
-          page === "readings" && (
-            <ReadingPage entities={data.entities} onSelect={showHistory} />
-          )
+        {page === "plants" && <PlantsPage sample={sample} dark={dark} />}
+        {page === "weather" && (
+          <WeatherPage
+            entities={data.entities}
+            onHistory={showHistory}
+            loading={!data.fetchedAt && !data.error}
+          />
         )}
         {page === "cameras" && <Cameras />}
         {page !== "home" && !fullPage && (

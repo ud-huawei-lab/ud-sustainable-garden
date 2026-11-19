@@ -17,9 +17,12 @@ import {
   Ruler,
 } from "lucide-react";
 import { cameras } from "../shared/catalog.js";
+import { format, time } from "./data.js";
 import GrowthMarks from "./GrowthMarks.jsx";
+import InfoTip from "./InfoTip.jsx";
 import { useGrowth } from "./Plants.jsx";
 import Skeleton from "./Skeleton.jsx";
+import { Row } from "./ui.jsx";
 
 export function LivePlayer({ camera }) {
   const video = useRef(null);
@@ -436,14 +439,100 @@ export function LivePlayer({ camera }) {
     </article>
   );
 }
+// Facts that do not change with the feed. Snapshot times come from the DGX
+// timers in bridge/README.md.
+const cameraNotes = {
+  trees: {
+    title: "Camera 1",
+    where: "Pots and extractors",
+    snapshots: "Daily at 02:00, 4K night frame",
+    usedFor: "Mango and Lime size",
+    path: "",
+  },
+  garden: {
+    title: "Camera 2",
+    where: "Slope with Ghaf and Sidr",
+    snapshots: "Daily at 11:00, 4K daylight frame",
+    usedFor: "Ghaf and Sidr size",
+    path: "/slope",
+  },
+};
+const stampOptions = {
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+};
+
+function CameraNotes({ camera }) {
+  const note = cameraNotes[camera.id];
+  const growth = useGrowth(true, note.path);
+  const data = growth.data;
+  const pots = camera.id === "trees";
+  return (
+    <>
+      <div className="cam-cap">
+        <h2 id={`cam-${camera.id}`}>{note.title}</h2>
+        <span className="cam-where">{note.where}</span>
+      </div>
+      <dl className="g-rows">
+        <Row k="Snapshots" v={note.snapshots} />
+        <Row k="Used for" v={note.usedFor} />
+      </dl>
+      <div className="cam-sub">
+        <span>Measured from the last frame</span>
+        <span>{data ? time(data.capturedAt, stampOptions) : ""}</span>
+      </div>
+      {data ? (
+        <dl className="g-rows">
+          {data.plants.map((plant) => (
+            <Row
+              key={plant.id}
+              k={`${plant.name} height, width`}
+              v={`${format(plant.heightCm, 0)} cm, ${format(plant.widthCm, 0)} cm`}
+            />
+          ))}
+          <Row
+            k={
+              <>
+                Scale
+                <InfoTip label="How the scale is set">
+                  {pots
+                    ? "The known pot width sets the scale in each frame. Check it with a tape once a month."
+                    : "Each tree's first measured height sets its scale, because the slope trees have no pot."}
+                </InfoTip>
+              </>
+            }
+            v={
+              pots
+                ? `Pots ${format(data.potWidths.left, 0)} and ${format(data.potWidths.right, 0)} cm wide`
+                : `Ghaf ${format(data.referenceHeights.left, 0)} cm, Sidr ${format(data.referenceHeights.right, 0)} cm at the start`
+            }
+          />
+        </dl>
+      ) : (
+        <p className="g-note">
+          {growth.loading
+            ? "Loading measurements."
+            : "Measurements are unavailable right now."}
+        </p>
+      )}
+    </>
+  );
+}
+
 export default function Cameras() {
   return (
-    <section
-      className="camera-grid clean-camera-grid"
-      aria-label="Garden cameras"
-    >
+    <section className="g-page cams" aria-label="Garden cameras">
       {cameras.map((camera) => (
-        <LivePlayer key={camera.id} camera={camera} />
+        <section
+          key={camera.id}
+          className="cam"
+          aria-labelledby={`cam-${camera.id}`}
+        >
+          <LivePlayer camera={camera} />
+          <CameraNotes camera={camera} />
+        </section>
       ))}
     </section>
   );

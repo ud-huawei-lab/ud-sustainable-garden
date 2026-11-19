@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { format } from "./data.js";
 import { Chart } from "./History.jsx";
-import InfoTip from "./InfoTip.jsx";
 import { createTwinScene, TREE_VIEW } from "./twinScene.js";
 import { sampleSoil, soilBands } from "./soilSample.js";
-import { Switch } from "./Water.jsx";
-import { Panel, Stat } from "./Weather.jsx";
+import { Head, RangeSelect, Reading, Row, Seg } from "./ui.jsx";
 
 const ranges = [
   ["7d", "7 days", 7],
@@ -69,76 +67,87 @@ function SoilScene({ trees, dark }) {
   );
 }
 
-export default function SoilPage({ sample, dark }) {
+// Soil moisture section of the Plants page. It only mounts while the Sample
+// data switch is on, because no soil sensor exists yet.
+export default function SoilSection({ sample, dark }) {
   const soil = useMemo(() => sampleSoil(sample), [sample]);
   const [treeId, setTreeId] = useState("mango");
   const [range, setRange] = useState("7d");
-  if (!soil)
-    return (
-      <section className="soil-page" aria-label="Soil moisture">
-        <Panel className="soil-empty">
-          <p className="medium-reading">No soil sensors yet</p>
-          <p className="secondary">
-            Soil moisture appears here once a sensor is installed at each tree.
-          </p>
-        </Panel>
-      </section>
-    );
+  if (!soil) return null;
   const tree = soil.trees.find(({ id }) => id === treeId);
   const days = ranges.find(([key]) => key === range)[2];
   const start = soil.end - days * DAY;
   return (
-    <section className="soil-page" aria-label="Soil moisture">
+    <>
       <div className="soil-cards">
         {soil.trees.map((item) => (
-          <Panel key={item.id} title={item.name} className="soil-card">
-            <p className="medium-reading">
-              {format(item.moisture, 0)}
-              <span> %</span>
-            </p>
-            <dl className="stat-row">
-              <Stat label="24 hours">
-                {item.change > 0 ? "+" : ""}
-                {format(item.change)}
-                <small> %</small>
-              </Stat>
-              <Stat label="Status">{soilBands[item.band].label}</Stat>
-              <Stat label="Last watered">
-                {item.daysSinceWater === 0
-                  ? "Today"
-                  : `${item.daysSinceWater} d ago`}
-              </Stat>
+          <section
+            key={item.id}
+            className="soil-card"
+            aria-labelledby={`soil-${item.id}`}
+          >
+            <h3 id={`soil-${item.id}`}>{item.name}</h3>
+            <Reading value={format(item.moisture, 0)} unit="%" />
+            <div
+              className="soil-scale"
+              role="img"
+              aria-label={`${soilBands[item.band].label} band`}
+            >
+              {Object.entries(soilBands).map(([key, { color }]) => (
+                <i
+                  key={key}
+                  style={{ background: color }}
+                  className={key === item.band ? "on" : ""}
+                />
+              ))}
+            </div>
+            <dl className="g-rows">
+              <Row
+                k="24 hours"
+                v={`${item.change > 0 ? "+" : ""}${format(item.change)} %`}
+              />
+              <Row k="Status" v={soilBands[item.band].label} />
+              <Row
+                k="Last watered"
+                v={
+                  item.daysSinceWater === 0
+                    ? "Today"
+                    : `${item.daysSinceWater} d ago`
+                }
+              />
             </dl>
-          </Panel>
+          </section>
         ))}
       </div>
       <div className="soil-lower">
         <SoilScene trees={soil.trees} dark={dark} />
-        <Panel className="water-panel soil-history">
-          <div className="water-head">
-            <h2 className="panel-title">History</h2>
-            <InfoTip label="About soil moisture">
-              Soil moisture at each tree, from one WH51 sensor per tree.
-              Readings depend on calibration for each pot.
-            </InfoTip>
-            <Switch
+        <section
+          className="g-panel soil-history"
+          aria-labelledby="soil-history-title"
+        >
+          <Head
+            title="Soil moisture history"
+            id="soil-history-title"
+            as="h3"
+            info="Soil moisture at each tree, from one WH51 sensor per tree. Readings depend on calibration for each pot."
+          >
+            <RangeSelect
               label="Soil history range"
               options={ranges.map(([key, text]) => [key, text])}
               value={range}
               onChange={setRange}
             />
-          </div>
-          <div className="chart-meta water-chart-head">
-            <span>
-              {tree.name} soil moisture <small>(%)</small>
-            </span>
-            <Switch
-              label="Tree"
-              options={soil.trees.map(({ id, name }) => [id, name])}
-              value={treeId}
-              onChange={setTreeId}
-            />
-          </div>
+          </Head>
+          <Seg
+            label="Tree"
+            className="soil-trees"
+            options={soil.trees.map(({ id, name }) => [id, name])}
+            value={treeId}
+            onChange={setTreeId}
+          />
+          <p className="g-chart-title">
+            {tree.name} soil moisture <span>(%)</span>
+          </p>
           <Chart
             data={{
               start,
@@ -155,10 +164,11 @@ export default function SoilPage({ sample, dark }) {
               unit: "%",
               nonNegative: true,
               quiet: true,
+              area: true,
             }}
           />
-        </Panel>
+        </section>
       </div>
-    </section>
+    </>
   );
 }

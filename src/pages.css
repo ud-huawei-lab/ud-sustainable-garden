@@ -1,0 +1,1093 @@
+/* Graphite page content (artifacts/ui-options/themes/graphite2.html):
+   Water, Plants, Weather and Cameras. Square 3px corners, thin rules, no
+   shadows. Loaded after styles.css so these rules win. */
+
+:root {
+  --tree-mango: #b37c43;
+  --tree-lime: #3d6b32;
+  --tree-ghaf: #3097b3;
+  --tree-sidr: #884360;
+  /* UV and AQI bands, muted to the Graphite palette. */
+  --s1: #5f8445;
+  --s2: #9a7f12;
+  --s3: #b06a1f;
+  --s4: #ab4430;
+  --s5: #7d5379;
+  --s6: #74443b;
+  /* Irradiance is intensity, so it is one ochre ramp. */
+  --ir1: #d5c4a3;
+  --ir2: #c9a76d;
+  --ir3: #94661c;
+  --radius: 3px;
+}
+:root[data-theme="dark"] {
+  --tree-mango: #be8a3a;
+  --tree-lime: #538349;
+  --tree-ghaf: #3fa3c0;
+  --tree-sidr: #af6683;
+  --s1: #86a96a;
+  --s2: #cdb44e;
+  --s3: #d48d42;
+  --s4: #c75f45;
+  --s5: #9b7398;
+  --s6: #8d5a50;
+  --ir1: #5d5240;
+  --ir2: #86683f;
+  --ir3: #d8a855;
+}
+
+/* ---------- shared corners and tooltips ---------- */
+.panel,
+.history-dialog,
+.quiet-button,
+.chart-tooltip,
+.info-tip-text {
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.range-control {
+  border-radius: var(--radius);
+  padding: 2px;
+  gap: 2px;
+}
+.range-control button {
+  border-radius: 2px;
+}
+.chart-tooltip,
+.info-tip-text,
+.water-panel .chart-tooltip {
+  border: 0;
+  background: var(--tip-bg);
+  color: var(--tip-text);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.chart-tooltip {
+  width: auto;
+  min-width: 150px;
+  max-width: min(280px, calc(100% - 16px));
+  padding: 7px 10px;
+}
+.chart-tooltip > span {
+  color: #b6b4aa;
+  margin-bottom: 4px;
+}
+.chart-tooltip > div {
+  margin-top: 3px;
+}
+.chart-tooltip > div > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.chart-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  display: inline-block;
+}
+.info-tip-text {
+  padding: 8px 10px;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+.info-tip:focus-visible {
+  outline: 1.5px solid var(--sage);
+}
+.chart-label {
+  fill: var(--faint);
+  font:
+    11px "IBM Plex Sans",
+    sans-serif;
+}
+.chart-area {
+  fill: var(--sage-fill);
+}
+.chart-end text {
+  font:
+    12px "IBM Plex Sans",
+    sans-serif;
+}
+.chart-end-name {
+  fill: var(--text);
+  font-weight: 500;
+}
+.chart-end-value {
+  fill: var(--muted);
+}
+.chart-end-mark {
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.chart-wrap svg:focus {
+  outline: none;
+}
+.chart-wrap svg:focus-visible {
+  outline: 1.5px solid var(--sage);
+  outline-offset: 2px;
+}
+
+/* ---------- building blocks ---------- */
+.g-page {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding-bottom: 112px;
+}
+/* Weather and Cameras end with the page footer, which already clears the composer. */
+.page-weather .g-page,
+.page-cameras .g-page {
+  padding-bottom: 8px;
+}
+.g-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 18px 18px;
+  min-width: 0;
+}
+.g-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 28px;
+  margin-bottom: 12px;
+}
+.g-head h2,
+.g-head h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: 0.005em;
+}
+.g-head .info-tip {
+  width: 20px;
+  height: 20px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--faint);
+}
+.g-head .info-tip:hover {
+  color: var(--text);
+}
+.g-head .info-tip-text {
+  top: calc(100% + 6px);
+  bottom: auto;
+  left: -8px;
+}
+.g-grow {
+  flex: 1;
+}
+.g-seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 2px;
+  gap: 2px;
+}
+.g-seg button {
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 4px 10px;
+  border-radius: 2px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.g-seg button:hover {
+  color: var(--text);
+}
+.g-seg button[aria-pressed="true"] {
+  background: var(--subtle);
+  color: var(--text);
+}
+:root:not([data-theme="dark"]) .g-seg button[aria-pressed="true"] {
+  background: var(--base);
+}
+.g-seg button:focus-visible,
+.g-select select:focus-visible,
+.g-link:focus-visible {
+  outline-offset: 1px;
+}
+.g-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.g-select select {
+  appearance: none;
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 4px 26px 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.g-select select:hover {
+  border-color: var(--line-strong);
+}
+.g-select select option {
+  background: var(--surface);
+  color: var(--text);
+}
+.g-select svg {
+  position: absolute;
+  right: 8px;
+  color: var(--faint);
+  pointer-events: none;
+}
+.g-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 4px 2px;
+}
+.g-link:hover {
+  color: var(--text);
+}
+.g-big {
+  display: inline-block;
+  font-family: var(--font-num);
+  font-weight: 500;
+  font-size: 44px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-feature-settings: "tnum" 1;
+  color: var(--text);
+}
+.g-u {
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: 3px;
+  letter-spacing: 0;
+}
+.g-val {
+  display: block;
+  font-family: var(--font-num);
+  font-weight: 500;
+  font-size: 34px;
+  line-height: 1.05;
+  font-feature-settings: "tnum" 1;
+  color: var(--text);
+}
+.g-lab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.g-sub {
+  display: block;
+  font-size: 12px;
+  color: var(--faint);
+  margin-top: 4px;
+}
+.g-note {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+.g-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 28px;
+  margin: 0 0 14px;
+}
+.g-stat dt {
+  font-size: 12px;
+  color: var(--faint);
+}
+.g-stat dt button {
+  font-size: 12px;
+  color: var(--faint);
+  padding: 0;
+  text-decoration: underline dotted var(--line-strong);
+  text-underline-offset: 3px;
+}
+.g-stat dt button:hover {
+  color: var(--text);
+}
+.g-stat dd {
+  font-family: var(--font-num);
+  font-size: 20px;
+  font-weight: 500;
+  font-feature-settings: "tnum" 1;
+  color: var(--text);
+}
+.g-stat dd .g-u {
+  font-size: 12px;
+  color: var(--faint);
+  margin-left: 2px;
+}
+.g-stat.g-lead dd .g-u {
+  font-size: 14px;
+  color: var(--muted);
+}
+.g-stat.g-lead dd .g-sub {
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  font-weight: 400;
+}
+.g-rows {
+  display: grid;
+}
+.g-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.g-row:first-child {
+  border-top: 0;
+}
+.g-row dt {
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.g-row dd {
+  font-weight: 500;
+  text-align: right;
+  color: var(--text);
+}
+.g-row dd .g-u {
+  font-size: 12px;
+}
+.g-row .info-tip {
+  color: var(--faint);
+}
+.g-row .info-tip-text {
+  top: calc(100% + 6px);
+  bottom: auto;
+  left: -8px;
+}
+.g-row-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 0;
+}
+.g-row-link:hover {
+  color: var(--text);
+}
+.g-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.g-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.g-sw {
+  width: 10px;
+  height: 10px;
+  border-radius: 1px;
+  display: inline-block;
+}
+.g-sw.line {
+  width: 14px;
+  height: 2px;
+}
+.g-sw.s0 {
+  background: var(--chart-primary);
+}
+.g-sw.s1 {
+  background: var(--chart-secondary);
+}
+.g-chart-title {
+  font-size: 12px;
+  color: var(--muted);
+  min-height: 18px;
+}
+.g-chart-title > span {
+  color: var(--faint);
+}
+.g-page .chart-wrap {
+  margin-top: 6px;
+}
+.g-page .chart-detail {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.g-page .chart-empty {
+  min-height: 240px;
+}
+
+/* ---------- water ---------- */
+.water-page .water-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 16px;
+  align-items: start;
+}
+.water-page .water-panel {
+  position: relative;
+}
+.g-chart-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 26px;
+}
+
+/* ---------- weather ---------- */
+.wx {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+.wx-cell {
+  position: relative;
+  display: block;
+  min-width: 0;
+  text-align: left;
+  padding: 14px 18px 16px;
+  border-left: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+  color: var(--text);
+}
+.wx-cell:nth-child(4n + 1) {
+  border-left: 0;
+}
+.wx-cell:nth-child(-n + 4) {
+  border-top: 0;
+}
+.wx-cell.wide {
+  grid-column: span 2;
+}
+.wx-cell:hover,
+.wx-cell[aria-pressed="true"] {
+  background: var(--subtle);
+}
+.wx-cell[aria-pressed="true"] .g-lab {
+  color: var(--text);
+}
+.wx-cell:focus-visible {
+  outline-offset: -2px;
+}
+.wx-cell .g-val {
+  margin-top: 6px;
+}
+.wx-cell .g-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 40px;
+}
+.wx-corner {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  color: var(--faint);
+}
+.wx-cell:hover .wx-corner,
+.wx-cell[aria-pressed="true"] .wx-corner {
+  color: var(--text);
+}
+.wx-compass {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+}
+.wx-compass circle {
+  fill: none;
+  stroke: var(--line-strong);
+}
+.wx-compass text {
+  font:
+    500 9px "IBM Plex Sans",
+    sans-serif;
+  fill: var(--faint);
+}
+.wx-compass .needle {
+  fill: var(--text);
+}
+.wx-compass .tail {
+  stroke: var(--faint);
+  stroke-width: 1.2;
+}
+.wx .measurement-scale,
+.wx .measurement-scale.compact {
+  width: 100%;
+  max-width: none;
+  margin: 10px 0 0;
+}
+.wx .scale-track {
+  height: 6px;
+  gap: 2px;
+  border-radius: 0;
+}
+.wx .scale-track > span {
+  border-radius: 1px;
+}
+.wx .scale-marker {
+  top: -4px;
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--text);
+  box-shadow: none;
+}
+.wx-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  gap: 16px;
+  align-items: start;
+}
+.wx-sun-path {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 4px 0 10px;
+}
+.wx-sun-path .sun-guide {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 5;
+}
+.wx-sun-path .sun-base {
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+}
+.wx-sun-path .sun-arc {
+  fill: none;
+  stroke: var(--ochre);
+  stroke-width: 3;
+}
+.wx-sun-path .sun-now {
+  fill: var(--ochre);
+  stroke: var(--surface);
+  stroke-width: 3;
+}
+.wx-all-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.wx-all-col {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  padding: 0 20px;
+  border-left: 1px solid var(--line);
+  min-width: 0;
+}
+.wx-all-col:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.wx-all-col:last-child {
+  padding-right: 0;
+}
+.wx-group h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--faint);
+  margin-bottom: 2px;
+}
+.wx-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.wx-reading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 14px;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  font-size: 13px;
+  color: var(--text);
+}
+.wx-group li:first-child .wx-reading {
+  border-top: 0;
+}
+.wx-reading-label {
+  color: var(--muted);
+}
+.wx-reading-value {
+  font-weight: 500;
+  text-align: right;
+  white-space: nowrap;
+}
+.wx-reading-value .g-u {
+  font-size: 12px;
+  margin-left: 2px;
+}
+.wx-reading > svg {
+  align-self: center;
+  color: var(--faint);
+}
+.wx-reading:hover .wx-reading-label,
+.wx-reading:hover > svg {
+  color: var(--text);
+}
+.wx-reading:focus-visible {
+  outline-offset: -1px;
+}
+
+/* ---------- plants ---------- */
+.page-plants .plants-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  margin: 0;
+}
+.plants-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  height: auto;
+  aspect-ratio: auto;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #111;
+}
+.plants-frame > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2.8;
+}
+.plants-frame-empty {
+  aspect-ratio: 2.8;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.plants-frame-empty .skeleton-scene {
+  width: 100%;
+  height: 100%;
+}
+.plants-switch {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  background: rgba(24, 24, 22, 0.78);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.plants-switch button {
+  color: #cfcdc4;
+}
+.plants-switch button:hover {
+  color: #fff;
+}
+:root .plants-frame .plants-switch button[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.plants-frame-empty ~ .plants-switch {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.plants-frame-empty ~ .plants-switch button {
+  color: var(--muted);
+}
+:root
+  .plants-frame
+  .plants-frame-empty
+  ~ .plants-switch
+  button[aria-pressed="true"] {
+  background: var(--subtle);
+  color: var(--text);
+}
+.plants-caption {
+  position: absolute;
+  inset: auto auto 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 2px;
+  background: rgba(24, 24, 22, 0.72);
+  color: #ecebe4;
+  font-size: 12px;
+}
+.plants-caption .info-tip {
+  color: #cfcdc4;
+}
+.plants-caption .info-tip-text {
+  bottom: calc(100% + 8px);
+  top: auto;
+  left: -8px;
+}
+.plants-trees {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+}
+.tree-card {
+  min-width: 0;
+  padding: 16px 20px 6px;
+  border-left: 1px solid var(--line);
+}
+.tree-card:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.tree-card:last-child {
+  padding-right: 0;
+}
+.tree-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.tree-name h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.tree-name span {
+  font-size: 12px;
+  color: var(--faint);
+}
+.tree-card .g-big {
+  font-size: 46px;
+  margin: 10px 0 8px;
+}
+.tree-card .g-note {
+  margin-top: 12px;
+}
+.tree-chart-title {
+  font-size: 11px;
+  color: var(--faint);
+  margin: 14px 0 4px;
+}
+.tree-spark {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.tree-spark text {
+  font:
+    11px "IBM Plex Sans",
+    sans-serif;
+  fill: var(--faint);
+}
+.tree-spark-line {
+  fill: none;
+  stroke: var(--sage);
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.tree-spark-end {
+  fill: var(--sage);
+  stroke: var(--base);
+  stroke-width: 2;
+}
+.plants-soil {
+  scroll-margin-top: 16px;
+}
+.plants-soil > .g-head h2 {
+  font-size: 15px;
+}
+.plants-soil-empty {
+  max-width: none;
+  margin: 0;
+}
+.soil-empty-title {
+  font-size: 15px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+.page-plants .soil-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin: 0 0 16px;
+  border-top: 1px solid var(--line);
+}
+.soil-card {
+  min-width: 0;
+  padding: 16px 20px 6px;
+  border-left: 1px solid var(--line);
+}
+.soil-card:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.soil-card:last-child {
+  padding-right: 0;
+}
+.soil-card h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.soil-card .g-big {
+  margin: 10px 0 8px;
+}
+.soil-scale {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  margin-bottom: 8px;
+}
+.soil-scale i {
+  flex: 1;
+  border-radius: 1px;
+  opacity: 0.3;
+}
+.soil-scale i.on {
+  opacity: 1;
+}
+.page-plants .soil-lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.page-plants .soil-scene {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.soil-trees {
+  margin-bottom: 10px;
+}
+
+/* ---------- cameras ---------- */
+.cams {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  align-items: start;
+}
+.cam {
+  min-width: 0;
+}
+.camera-feed,
+.cams .camera-feed {
+  border-radius: var(--radius);
+  aspect-ratio: 16 / 9;
+}
+.cam-cap {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 14px 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.cam-cap h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.cam-where {
+  font-size: 13px;
+  color: var(--muted);
+  min-width: 0;
+}
+.cam .g-rows .g-row {
+  padding: 10px 0;
+}
+.cam-cap + .g-rows .g-row:first-child {
+  border-top: 0;
+}
+.cam-sub {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--faint);
+  margin: 22px 0 4px;
+}
+.cam-sub + .g-rows .g-row:first-child {
+  border-top: 0;
+}
+.cam .g-note {
+  padding: 8px 0;
+}
+
+/* ---------- narrower screens ---------- */
+@media (max-width: 1100px) {
+  .water-page .water-grid,
+  .wx-lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plants-trees,
+  .page-plants .soil-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tree-card:nth-child(odd),
+  .soil-card:nth-child(odd) {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .tree-card:nth-child(even),
+  .soil-card:nth-child(even) {
+    padding-right: 0;
+  }
+  .tree-card:nth-child(n + 3),
+  .soil-card:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+    margin-top: 10px;
+  }
+  .page-plants .soil-lower {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wx-all-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wx-all-col:nth-child(3) {
+    border-left: 0;
+    padding-left: 0;
+    padding-top: 18px;
+  }
+  .cams {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .g-page {
+    gap: 14px;
+    padding-bottom: 96px;
+  }
+  .g-panel {
+    padding: 14px 14px 16px;
+  }
+  .g-big {
+    font-size: 38px;
+  }
+  .g-stats {
+    gap: 10px 18px;
+  }
+  .wx {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wx-cell {
+    padding: 12px 14px 14px;
+  }
+  .wx-cell:nth-child(4n + 1) {
+    border-left: 1px solid var(--line);
+  }
+  .wx-cell:nth-child(odd) {
+    border-left: 0;
+  }
+  .wx-cell:nth-child(-n + 4) {
+    border-top: 1px solid var(--line);
+  }
+  .wx-cell:nth-child(-n + 2) {
+    border-top: 0;
+  }
+  .wx-cell .g-val {
+    font-size: 28px;
+  }
+  .wx-cell .g-sub {
+    white-space: normal;
+    padding-right: 0;
+  }
+  .wx-cell .g-lab {
+    padding-right: 18px;
+  }
+  .wx-compass {
+    right: 10px;
+    bottom: auto;
+    top: 36px;
+  }
+  .wx-all-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wx-all-col,
+  .wx-all-col:nth-child(3) {
+    border-left: 0;
+    padding: 18px 0 0;
+  }
+  .wx-all-col:first-child {
+    padding-top: 0;
+  }
+  .plants-frame > svg,
+  .plants-frame-empty {
+    aspect-ratio: 1.25;
+  }
+  /* On a phone the switch sits under the frame, so it never covers a label. */
+  .plants-frame {
+    overflow: visible;
+    background: none;
+  }
+  .plants-frame > svg {
+    border-radius: var(--radius);
+    background: #111;
+  }
+  .plants-frame .plants-switch,
+  .plants-frame .plants-frame-empty ~ .plants-switch {
+    position: static;
+    display: flex;
+    margin-top: 8px;
+    background: none;
+    border-color: var(--line);
+  }
+  .plants-frame .plants-switch button {
+    flex: 1;
+    min-height: 32px;
+    color: var(--muted);
+  }
+  :root .plants-frame .plants-switch button[aria-pressed="true"] {
+    background: var(--subtle);
+    color: var(--text);
+  }
+  .plants-caption {
+    inset: auto auto 50px 8px;
+    font-size: 11px;
+  }
+  .plants-trees,
+  .page-plants .soil-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tree-card,
+  .tree-card:nth-child(n),
+  .soil-card,
+  .soil-card:nth-child(n) {
+    border-left: 0;
+    padding: 16px 0 6px;
+    margin-top: 0;
+    border-top: 1px solid var(--line);
+  }
+  .tree-card:first-child,
+  .soil-card:first-child {
+    border-top: 0;
+  }
+  .cam-cap {
+    flex-wrap: wrap;
+    gap: 2px 10px;
+  }
+  .cam-where {
+    flex-basis: 100%;
+  }
+}

@@ -1,72 +1,38 @@
 import {
-  ArrowUpRight,
+  ChartLine,
   Thermometer,
   Droplets,
   Wind,
   Gauge,
   Sun,
   CloudRain,
-  Waves,
+  Factory,
 } from "lucide-react";
 import { sensorReadings } from "../shared/catalog.js";
-import { format, getNumber, bearing } from "./data.js";
-import MeasurementScale from "./MeasurementScale.jsx";
+import { format } from "./data.js";
+import { Head } from "./ui.jsx";
 
-const icons = {
-  temperature: Thermometer,
-  humidity: Droplets,
-  wind: Wind,
-  direction: Wind,
-  pressure: Gauge,
-  uv: Sun,
-  solar: Sun,
-  rain: CloudRain,
-  aqi: Waves,
-};
+// Every station and air sensor, grouped by measurement type. Each row keeps
+// its label, current value and history action.
 const groups = [
   {
     key: "temperature",
     label: "Temperature",
     types: ["temperature"],
-    lead: "ambient_weather_temperature",
+    Icon: Thermometer,
   },
-  { key: "humidity", label: "Humidity", types: ["humidity"] },
-  {
-    key: "wind",
-    label: "Wind",
-    types: ["wind", "direction"],
-    lead: "ambient_weather_wind_speed",
-  },
-  {
-    key: "pressure",
-    label: "Pressure",
-    types: ["pressure"],
-    lead: "ambient_weather_relative_pressure",
-  },
-  {
-    key: "solar",
-    label: "Solar & UV",
-    types: ["solar", "uv"],
-    lead: "ambient_weather_irradiance",
-  },
-  {
-    key: "rain",
-    label: "Rainfall",
-    types: ["rain"],
-    lead: "ambient_weather_precipitation_intensity",
-  },
-  {
-    key: "air",
-    label: "Air quality",
-    types: ["aqi"],
-    lead: "u_s_air_quality_index",
-  },
+  { key: "solar", label: "Solar and UV", types: ["solar", "uv"], Icon: Sun },
+  { key: "wind", label: "Wind", types: ["wind", "direction"], Icon: Wind },
+  { key: "humidity", label: "Humidity", types: ["humidity"], Icon: Droplets },
+  { key: "pressure", label: "Pressure", types: ["pressure"], Icon: Gauge },
+  { key: "air", label: "Air quality", types: ["aqi"], Icon: Factory },
+  { key: "rain", label: "Rainfall", types: ["rain"], Icon: CloudRain },
 ];
-const scaleTypes = {
-  ambient_weather_uv_index: "uv",
-  ambient_weather_irradiance: "solar",
-  u_s_air_quality_index: "aqi",
-};
+const columns = [
+  ["temperature", "solar"],
+  ["wind", "humidity", "pressure"],
+  ["air", "rain"],
+];
 const pollutantLabels = {
   p2: "PM2.5",
   p1: "PM10",
@@ -76,131 +42,81 @@ const pollutantLabels = {
   co: "CO",
 };
 
-function WindDial({ entities }) {
-  const direction =
-    getNumber(
-      entities,
-      "sensor.ambient_weather_wind_direction_average_10_minutes",
-    ) ?? getNumber(entities, "sensor.ambient_weather_wind_direction");
-  return (
-    <div className="tile-wind-dial" aria-hidden="true">
-      <svg viewBox="0 0 160 160">
-        <circle cx="80" cy="80" r="66" />
-        {Array.from({ length: 24 }, (_, i) => (
-          <line
-            key={i}
-            x1="80"
-            y1="14"
-            x2="80"
-            y2={i % 6 === 0 ? 25 : 19}
-            transform={`rotate(${i * 15} 80 80)`}
-          />
-        ))}
-        <text x="80" y="39">
-          N
-        </text>
-        <text x="123" y="84">
-          E
-        </text>
-        <text x="80" y="128">
-          S
-        </text>
-        <text x="37" y="84">
-          W
-        </text>
-        {direction !== null && (
-          <path
-            d="M80 17 L74 37 L86 37 Z"
-            transform={`rotate(${direction} 80 80)`}
-          />
-        )}
-      </svg>
-      <span>{bearing(direction)}</span>
-    </div>
-  );
-}
-function SensorTile({ sensor, entities, onSelect, featured }) {
-  const Icon = icons[sensor.group];
+function value(sensor, entities) {
   const raw = entities[sensor.entity]?.state;
-  let value = sensor.categorical
-    ? !raw || ["unknown", "unavailable"].includes(raw)
-      ? "—"
-      : raw
-    : format(raw, ["lx", "US AQI", "°"].includes(sensor.unit) ? 0 : 1);
-  if (sensor.key === "u_s_main_pollutant")
-    value = pollutantLabels[raw] || value;
-  const scale = scaleTypes[sensor.key];
-  return (
-    <button
-      className={`sensor-tile ${featured ? "sensor-featured" : ""} tile-${sensor.key}`}
-      onClick={() => onSelect(sensor.key)}
-      aria-label={`Open ${sensor.label} history`}
-    >
-      <span className="sensor-tile-top">
-        <Icon size={19} strokeWidth={1.5} />
-        <ArrowUpRight size={15} />
-      </span>
-      <span className="sensor-label">{sensor.label}</span>
-      <span
-        className={`sensor-value ${sensor.categorical ? "text-value" : ""}`}
-      >
-        {value}
-        <small>{sensor.unit}</small>
-      </span>
-      {sensor.key === "ambient_weather_wind_speed" && (
-        <WindDial entities={entities} />
-      )}
-      {scale && (
-        <MeasurementScale type={scale} value={raw} compact={!featured} />
-      )}
-    </button>
-  );
+  if (sensor.categorical) {
+    if (!raw || ["unknown", "unavailable"].includes(raw)) return "—";
+    return sensor.key === "u_s_main_pollutant"
+      ? pollutantLabels[raw] || raw
+      : raw.charAt(0).toUpperCase() + raw.slice(1);
+  }
+  return format(raw, ["lx", "US AQI", "°"].includes(sensor.unit) ? 0 : 1);
 }
-export default function ReadingPage({ entities, onSelect }) {
-  const renderGroup = (group) => {
-    const sensors = sensorReadings.filter((sensor) =>
-      group.types.includes(sensor.group),
-    );
-    if (group.key === "solar")
-      sensors.sort(
-        (a, b) => Number(b.key === group.lead) - Number(a.key === group.lead),
-      );
-    return (
-      <section
-        key={group.key}
-        className={`reading-group reading-group-${group.key}`}
-        aria-labelledby={`reading-${group.key}`}
-      >
-        <h3 id={`reading-${group.key}`}>{group.label}</h3>
-        <div className="reading-group-tiles">
-          {sensors.map((sensor) => (
-            <SensorTile
-              key={sensor.key}
-              sensor={sensor}
-              entities={entities}
-              onSelect={onSelect}
-              featured={sensor.key === group.lead}
-            />
-          ))}
-        </div>
-      </section>
-    );
-  };
+
+export default function AllReadings({ entities, onSelect }) {
   return (
     <section
-      className="reading-page reading-columnar"
-      aria-label="Sensor readings"
+      id="all-readings"
+      className="g-panel wx-all"
+      aria-labelledby="all-readings-title"
     >
-      <div className="reading-mosaic">
-        {[
-          ["temperature", "solar"],
-          ["wind", "humidity", "pressure"],
-          ["air", "rain"],
-        ].map((keys, index) => (
-          <div className="reading-column" key={index}>
-            {keys.map((key) =>
-              renderGroup(groups.find((group) => group.key === key)),
-            )}
+      <Head
+        title="All readings"
+        id="all-readings-title"
+        info="Every sensor at the weather station and the air monitor. Choose a reading to open its history, with a custom range and CSV export."
+      />
+      <div className="wx-all-cols">
+        {columns.map((keys, index) => (
+          <div className="wx-all-col" key={index}>
+            {keys.map((key) => {
+              const group = groups.find((g) => g.key === key);
+              const sensors = sensorReadings.filter((sensor) =>
+                group.types.includes(sensor.group),
+              );
+              return (
+                <section
+                  key={key}
+                  className="wx-group"
+                  aria-labelledby={`reading-${key}`}
+                >
+                  <h3 id={`reading-${key}`}>
+                    <group.Icon
+                      size={15}
+                      strokeWidth={1.6}
+                      aria-hidden="true"
+                    />
+                    {group.label}
+                  </h3>
+                  <ul>
+                    {sensors.map((sensor) => (
+                      <li key={sensor.key}>
+                        <button
+                          type="button"
+                          className="wx-reading"
+                          onClick={() => onSelect(sensor.key)}
+                        >
+                          <span className="wx-reading-label">
+                            {sensor.label}
+                          </span>
+                          <span className="wx-reading-value">
+                            {value(sensor, entities)}
+                            {sensor.unit && (
+                              <span className="g-u">{sensor.unit}</span>
+                            )}
+                          </span>
+                          <span className="sr-only">, open history</span>
+                          <ChartLine
+                            size={14}
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
           </div>
         ))}
       </div>
