@@ -74,6 +74,7 @@ test("HTTP boundary protects garden data, rejects arbitrary writes, and validate
     "/api/events",
     "/api/history",
     "/api/water",
+    "/api/energy",
     "/api/growth",
     "/api/growth/frame",
     "/api/growth/slope",
@@ -125,6 +126,11 @@ test("HTTP boundary protects garden data, rejects arbitrary writes, and validate
   const water = await (await request(`${base}/api/water?range=7d`)).json();
   assert.equal(water.absoluteHumidity.stats.mean, null);
   assert.ok(water.days.every((day) => day.et0 === null));
+  const energy = await (await request(`${base}/api/energy`)).json();
+  assert.ok(energy.day.solar.every((point) => point.value === null));
+  assert.equal(energy.night.soc, null);
+  assert.equal(energy.days.list.length, 14);
+  assert.ok(energy.days.list.every((day) => day.solar === null));
   for (const path of [
     "/api/cameras/unknown/snapshot",
     "/api/states",

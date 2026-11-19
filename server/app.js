@@ -6,6 +6,7 @@ import { mediaPath, rewritePlaylist } from "./media.js";
 import { historyRange } from "./data.js";
 import { history } from "./history.js";
 import { waterInsights, waterRanges } from "./water.js";
+import { energyInsights } from "./energy.js";
 import { createAuth, createLocalAccess, skipsSignIn } from "./auth.js";
 import { memoryStore } from "./store.js";
 import { createTickets } from "./tickets.js";
@@ -73,6 +74,7 @@ export async function createApp(
   const cache = new Map();
   const snapshots = new Map();
   const waterCache = new Map();
+  let energyCache = { at: 0, data: null };
   let statesCache = { at: 0, data: null };
   let statesPromise;
   const realtime = new RealtimeReadings(ha, (snapshot) => {
@@ -228,6 +230,13 @@ export async function createApp(
     if (cached && Date.now() - cached.at < 300000) return res.json(cached.data);
     const data = await waterInsights(ha, range);
     waterCache.set(range, { at: Date.now(), data });
+    res.json(data);
+  });
+  app.get("/api/energy", async (req, res) => {
+    if (energyCache.data && Date.now() - energyCache.at < 120000)
+      return res.json(energyCache.data);
+    const data = await energyInsights(ha);
+    energyCache = { at: Date.now(), data };
     res.json(data);
   });
   app.use("/api/growth", createGrowthRouter(env));

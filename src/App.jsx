@@ -11,6 +11,7 @@ import {
   Droplets,
   Sprout,
   Shovel,
+  Zap,
 } from "lucide-react";
 import { useReadings } from "./data.js";
 import { Headline, Solar, WindPanel, RainPanel, AirPanel } from "./Weather.jsx";
@@ -21,11 +22,13 @@ import Skeleton from "./Skeleton.jsx";
 import Assistant from "./Assistant.jsx";
 import WaterPage from "./Water.jsx";
 import PlantsPage from "./Plants.jsx";
+import EnergyPage from "./Energy.jsx";
 const Home = lazy(() => import("./Home.jsx"));
 const SoilPage = lazy(() => import("./Soil.jsx"));
 const pages = {
   home: "Digital garden",
   water: "Air moisture & plant demand",
+  energy: "Solar and battery",
   plants: "Plant size",
   soil: "Soil moisture",
   overview: "Current readings",
@@ -99,6 +102,7 @@ export default function App({ onSignOut, signingOut }) {
           {[
             ["home", "Home", Box],
             ["water", "Water", Droplets],
+            ["energy", "Energy", Zap],
             ["plants", "Plants", Sprout],
             ["soil", "Soil", Shovel],
             ["overview", "Overview", LayoutGrid],
@@ -168,6 +172,13 @@ export default function App({ onSignOut, signingOut }) {
         )}
         {page === "water" && (
           <WaterPage entities={data.entities} onHistory={showHistory} />
+        )}
+        {page === "energy" && (
+          <EnergyPage
+            entities={data.entities}
+            sample={sample}
+            onHistory={showHistory}
+          />
         )}
         {page === "plants" && <PlantsPage />}
         {page === "soil" && (

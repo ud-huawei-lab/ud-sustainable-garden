@@ -130,7 +130,7 @@ function combine(first, second, calculate) {
 }
 
 // One point per bucket for the chart. A mostly unknown bucket stays a gap.
-function bucketed(segments, start, end, size) {
+export function bucketed(segments, start, end, size) {
   const points = [];
   let first = 0;
   for (let from = start; from < end; from += size) {
