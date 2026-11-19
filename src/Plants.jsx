@@ -311,18 +311,31 @@ export default function PlantsPage({ sample = false, dark = false }) {
   // The frame shows the chosen view only once its image has loaded, so the
   // marks never sit on top of the other camera's picture.
   const [shownView, setShownView] = useState("pots");
+  // Each loaded frame is kept as a local blob URL, so switching back and forth
+  // never shows an empty frame while the image downloads again.
+  const [frames, setFrames] = useState({});
   useEffect(() => {
     if (view === shownView) return;
     let live = true;
-    const img = new Image();
-    const done = () => live && setShownView(view);
-    img.onload = done;
-    img.onerror = done;
-    img.src = views[view].frame;
+    const ready = (url) => {
+      const img = new Image();
+      img.onload = img.onerror = () => {
+        if (!live) return;
+        setFrames((previous) => ({ ...previous, [view]: url }));
+        setShownView(view);
+      };
+      img.src = url;
+    };
+    if (frames[view]) ready(frames[view]);
+    else
+      fetch(views[view].frame)
+        .then((response) => (response.ok ? response.blob() : Promise.reject()))
+        .then((blob) => ready(URL.createObjectURL(blob)))
+        .catch(() => live && setShownView(view));
     return () => {
       live = false;
     };
-  }, [view, shownView]);
+  }, [view, shownView, frames]);
   const pots = useGrowth(true, views.pots.path);
   const slope = useGrowth(true, views.slope.path);
   const phone = usePhone();
@@ -352,7 +365,10 @@ export default function PlantsPage({ sample = false, dark = false }) {
             role="img"
             aria-label={`${shownView === "pots" ? "Night view of both pots" : "Daylight view of Ghaf and Sidr"}, measured ${stamp}`}
           >
-            <image href={views[shownView].frame} {...FRAME} />
+            <image
+              href={frames[shownView] || views[shownView].frame}
+              {...FRAME}
+            />
             <GrowthMarks
               plants={data.plants}
               labelSize={phone ? (shownView === "pots" ? 30 : 26) : 40}
