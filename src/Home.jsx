@@ -207,24 +207,6 @@ export default function Home({
           role="group"
           aria-label="Garden view controls"
         >
-          <div
-            className="view-switch mode-switch"
-            role="group"
-            aria-label="Garden view type"
-          >
-            <button
-              aria-pressed={mode === "model"}
-              onClick={() => chooseMode("model")}
-            >
-              Model
-            </button>
-            <button
-              aria-pressed={mode === "drawing"}
-              onClick={() => chooseMode("drawing")}
-            >
-              Drawing
-            </button>
-          </div>
           {mode === "model" && (
             <>
               <button
@@ -271,6 +253,24 @@ export default function Home({
               <Settings2 size={18} />
             </summary>
             <div className="scene-settings-panel">
+              <div
+                className="view-switch mode-switch"
+                role="group"
+                aria-label="Garden view type"
+              >
+                <button
+                  aria-pressed={mode === "model"}
+                  onClick={() => chooseMode("model")}
+                >
+                  Model
+                </button>
+                <button
+                  aria-pressed={mode === "drawing"}
+                  onClick={() => chooseMode("drawing")}
+                >
+                  Drawing
+                </button>
+              </div>
               {mode === "model" && (
                 <div
                   className="view-switch"

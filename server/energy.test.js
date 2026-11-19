@@ -240,3 +240,14 @@ test("each flow link carries one measured number", () => {
     null,
   );
 });
+
+test("longer ranges reach further back with a coarser step", () => {
+  const week = summariseEnergy({}, NOW, "7d").day;
+  assert.equal(week.range, "7d");
+  assert.equal(week.end - week.start, 7 * DAY);
+  assert.equal(week.step, HOUR);
+  const month = summariseEnergy({}, NOW, "30d").day;
+  assert.equal(month.end - month.start, 30 * DAY);
+  assert.equal(month.step, 4 * HOUR);
+  assert.equal(summariseEnergy({}, NOW, "nope").day.range, "24h");
+});

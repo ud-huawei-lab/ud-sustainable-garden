@@ -15,7 +15,7 @@ import {
   inverterNow,
 } from "../shared/energy.js";
 import { format, getNumber, time } from "./data.js";
-import { sampleBreakdown } from "./energySample.js";
+import { sampleBreakdown, sampleDevices } from "./energySample.js";
 import InfoTip from "./InfoTip.jsx";
 import Skeleton from "./Skeleton.jsx";
 
@@ -75,7 +75,7 @@ function useWidth(fallback) {
   return [ref, width];
 }
 
-function useEnergy() {
+function useEnergy(range) {
   const [state, setState] = useState({ data: null, error: "", loading: true });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -84,7 +84,7 @@ function useEnergy() {
       ctrl?.abort();
       ctrl = new AbortController();
       const signal = ctrl.signal;
-      fetch("/api/energy", { signal })
+      fetch(`/api/energy?range=${range}`, { signal })
         .then(async (response) => {
           const result = await response.json();
           if (!response.ok) throw new Error(result.error);
@@ -106,7 +106,7 @@ function useEnergy() {
       clearInterval(timer);
       ctrl?.abort();
     };
-  }, [attempt]);
+  }, [attempt, range]);
   return {
     ...state,
     retry: () => {
@@ -244,7 +244,7 @@ function Kpis({ live, irradiance, onHistory }) {
         icon={PlugZap}
         value={siteValue}
         unit={siteUnit}
-        sub={`Grid ${powerText(live.grid)}, off grid`}
+        sub={`${format(live.usedToday)} kWh today`}
         metric="site_power"
         onHistory={onHistory}
       />
@@ -313,6 +313,22 @@ function extraAreas(solar, load, x, y) {
   return shapes;
 }
 
+function timeLabels(points, narrow, step) {
+  if (!step || step < HOUR) return hourLabels(points, narrow);
+  // Days: label each Dubai midnight, thinned on long ranges and narrow charts.
+  const days = points.length * step > 10 * 24 * HOUR;
+  const every = days ? (narrow ? 10 : 5) : narrow ? 2 : 1;
+  const dayOf = (t) => Math.floor((t + 4 * HOUR) / (24 * HOUR));
+  const out = [];
+  points.forEach((p, i) => {
+    if (i === 0 || i > points.length - 3) return;
+    const d = dayOf(p.time);
+    if (d !== dayOf(points[i - 1].time) && d % every === 0)
+      out.push({ i, text: time(p.time, dayMonth) });
+  });
+  return out;
+}
+
 function hourLabels(points, narrow) {
   const every = narrow ? 6 : 3;
   return points
@@ -351,6 +367,7 @@ function LineChart({
   endLabels,
   tooltip,
   lowLabel,
+  step,
 }) {
   const [ref, width] = useWidth(640);
   const narrow = width < 560;
@@ -434,7 +451,7 @@ function LineChart({
             </text>
           </g>
         ))}
-        {hourLabels(points, narrow)
+        {timeLabels(points, narrow, step)
           .filter(({ i }) => x(n - 1) - x(i) > 40)
           .map(({ i, text }) => (
             <text
@@ -564,10 +581,22 @@ function areaPath(points, x, y, base) {
   return d;
 }
 
-const tipTime = (t, last) =>
-  `${time(t, { weekday: "short" })}${last ? ", now" : ""}`;
+const RANGES = [
+  ["24h", "24 hours"],
+  ["7d", "7 days"],
+  ["30d", "30 days"],
+];
+const SPAN_TEXT = {
+  "24h": "the last 24 hours",
+  "7d": "the last 7 days",
+  "30d": "the last 30 days",
+};
 
-function DayCharts({ day }) {
+function DayCharts({ day, range, onRange }) {
+  const long = (day.step || 0) >= HOUR;
+  const tipTime = (t, last) =>
+    `${time(t, long ? { weekday: "short", day: "numeric", month: "short" } : { weekday: "short" })}${last ? ", now" : ""}`;
+  const span = SPAN_TEXT[day.range] || SPAN_TEXT["24h"];
   const [hover, setHover] = useState(null);
   const [active, setActive] = useState("power");
   const kwPoints = (points) =>
@@ -603,9 +632,17 @@ function DayCharts({ day }) {
   return (
     <>
       <PanelHead
-        title="Solar made and power used, last 24 hours"
-        info="When solar is above power used, the extra charges the battery (shaded). When it is below, the battery covers the gap. Once the battery is full, the inverter holds solar down to what the site uses. Ten-minute averages of inverter readings. Gaps are times with no reading."
+        title="Solar made and power used"
+        info={`When solar is above power used, the extra charges the battery (shaded). When it is below, the battery covers the gap. Once the battery is full, the inverter holds solar down to what the site uses. ${long ? (day.step >= 4 * HOUR ? "Four-hour" : "One-hour") : "Ten-minute"} averages of inverter readings. Gaps are times with no reading.`}
       >
+        <Toggle
+          label="Chart range"
+          options={RANGES}
+          value={range}
+          onChange={onRange}
+        />
+      </PanelHead>
+      <div className="energy-legend-row">
         <Legend
           items={[
             ["Solar made", "line", colors.solar],
@@ -613,11 +650,12 @@ function DayCharts({ day }) {
             ["Extra solar", "fill", colors.solar],
           ]}
         />
-      </PanelHead>
+      </div>
       {known(solar) || known(load) ? (
         <LineChart
           id="power"
-          label="Solar made and power used over the last 24 hours, in kilowatts"
+          label={`Solar made and power used over ${span}, in kilowatts`}
+          step={day.step}
           height={200}
           points={solar}
           series={[
@@ -659,18 +697,19 @@ function DayCharts({ day }) {
         />
       ) : (
         <p className="chart-empty energy-empty">
-          No inverter readings were recorded in the last 24 hours.
+          No inverter readings were recorded in {span}.
         </p>
       )}
       <div className="energy-divider" />
       <PanelHead
-        title="Battery level, last 24 hours"
+        title="Battery level"
         info="State of charge reported by the inverter. The battery drains at night and solar fills it again in the morning. Gaps are times with no reading."
       />
       {known(soc) ? (
         <LineChart
           id="battery"
-          label="Battery level over the last 24 hours, in percent"
+          label={`Battery level over ${span}, in percent`}
+          step={day.step}
           height={250}
           points={soc}
           series={[
@@ -698,7 +737,7 @@ function DayCharts({ day }) {
               ? {
                   i: low,
                   value: soc[low].value,
-                  text: `Low ${format(soc[low].value, 0)} % at ${time(soc[low].time)}`,
+                  text: `Low ${format(soc[low].value, 0)} % at ${time(soc[low].time, long ? { day: "numeric", month: "short" } : {})}`,
                 }
               : null
           }
@@ -718,7 +757,7 @@ function DayCharts({ day }) {
         />
       ) : (
         <p className="chart-empty energy-empty">
-          No battery readings were recorded in the last 24 hours.
+          No battery readings were recorded in {span}.
         </p>
       )}
       <p className="sr-only" aria-live="polite">
@@ -767,16 +806,20 @@ function Card({ x, y, w, h, name, value, unit, sub, dashed, rows, compact }) {
       )}
       {rows?.map((row, i) => (
         <g key={row.name}>
-          <text className="energy-card-row" x={x + 14} y={y + 98 + i * 20}>
+          <text
+            className={`energy-card-row${row.note ? " muted" : ""}`}
+            x={x + 14}
+            y={y + 98 + i * 20}
+          >
             {row.name}
           </text>
           <text
-            className="energy-card-row value"
+            className={`energy-card-row value${row.note ? " muted" : ""}`}
             x={x + w - 14}
             y={y + 98 + i * 20}
             textAnchor="end"
           >
-            {powerText(row.watts)}
+            {row.note ?? powerText(row.watts)}
           </text>
         </g>
       ))}
@@ -822,10 +865,8 @@ function FlowDiagram({ values, devices, night, irradiance, usedToday }) {
   const rw = narrow ? 148 : 190;
   const rx = width - rw;
   const card = narrow ? 82 : 90;
-  const gridH = 34;
-  const gridW = 76;
   const siteH = devices ? card + 8 + devices.length * 20 : card;
-  const siteY = gridH + (narrow ? 22 : 40);
+  const siteY = 0;
   const gap = narrow ? 64 : 100;
   const battY = siteY + siteH + gap;
   const height = battY + card + 2;
@@ -859,14 +900,6 @@ function FlowDiagram({ values, devices, night, irradiance, usedToday }) {
         }
       >
         <Link
-          d={`M${gridW + 4} ${gridH / 2}L${x1 - 2} ${gridH / 2}`}
-          watts={0}
-          label={`Grid ${powerText(values.grid)}`}
-          lx={(gridW + x1) / 2}
-          ly={gridH / 2 - 7}
-          end={[x1, gridH / 2]}
-        />
-        <Link
           d={`M${vx} ${battY - 3}L${vx} ${siteY + siteH + 9}`}
           watts={links.batteryToSite}
           color="var(--energy-battery)"
@@ -899,7 +932,6 @@ function FlowDiagram({ values, devices, night, irradiance, usedToday }) {
           anchor="end"
           end={[x1, toBattY]}
         />
-        <Card x={0} y={0} w={gridW} h={gridH} name="Grid" dashed compact />
         <Card
           x={0}
           y={solarY}
@@ -971,8 +1003,15 @@ function PowerFlow({ live, irradiance, history, sample }) {
         grid: live.grid,
         time: live.updatedAt ?? Date.now(),
       };
-  // Sample per-device power is computed only while the switch is on.
-  const devices = sampleBreakdown(sample, values.load, values.time);
+  // Sample per-device power is computed only while the switch is on. Without
+  // it each device is still listed, but with no number: no smart plug yet.
+  const devices =
+    sampleBreakdown(sample, values.load, values.time) ??
+    [...sampleDevices.map((d) => d.name), "Always-on"].map((name) => ({
+      name,
+      watts: null,
+      note: "No plug yet",
+    }));
   const missingNight =
     night &&
     recorded &&
@@ -1007,7 +1046,6 @@ function PowerFlow({ live, irradiance, history, sample }) {
   return (
     <section className="panel energy-flow-panel" aria-label="Power flow">
       <PanelHead title="Power flow">
-        <span className="energy-off-grid">Off grid</span>
         <Toggle
           label="Power flow time"
           options={[
@@ -1025,10 +1063,7 @@ function PowerFlow({ live, irradiance, history, sample }) {
         </p>
       )}
       <div className="energy-foot">
-        <span>
-          Line width follows power.
-          {devices ? "" : " Per-device power needs smart plugs."}
-        </span>
+        <span />
         <span>
           {night
             ? recorded
@@ -1290,7 +1325,8 @@ function HistoryError({ history }) {
 /* ---------- page ---------- */
 
 export default function EnergyPage({ entities, sample, onHistory }) {
-  const history = useEnergy();
+  const [range, setRange] = useState("24h");
+  const history = useEnergy(range);
   const loaded = entities && Object.keys(entities).length > 0;
   const live = {
     ...inverterNow(entities),
@@ -1319,20 +1355,41 @@ export default function EnergyPage({ entities, sample, onHistory }) {
         </p>
       )}
       <div className="energy-main">
-        <section className="panel energy-charts" aria-label="Last 24 hours">
+        <section
+          className="panel energy-charts"
+          aria-label="Solar, power used and battery level"
+        >
           {history.loading && !history.data ? (
             <>
-              <PanelHead title="Solar made and power used, last 24 hours" />
-              <Skeleton kind="chart" label="Loading the last 24 hours" />
+              <PanelHead title="Solar made and power used">
+                <Toggle
+                  label="Chart range"
+                  options={RANGES}
+                  value={range}
+                  onChange={setRange}
+                />
+              </PanelHead>
+              <Skeleton kind="chart" label="Loading the charts" />
               <div className="energy-divider" />
-              <PanelHead title="Battery level, last 24 hours" />
+              <PanelHead title="Battery level" />
               <Skeleton kind="chart" label="Loading battery level" />
             </>
           ) : history.data ? (
-            <DayCharts day={history.data.day} />
+            <DayCharts
+              day={history.data.day}
+              range={range}
+              onRange={setRange}
+            />
           ) : (
             <>
-              <PanelHead title="Solar made and power used, last 24 hours" />
+              <PanelHead title="Solar made and power used">
+                <Toggle
+                  label="Chart range"
+                  options={RANGES}
+                  value={range}
+                  onChange={setRange}
+                />
+              </PanelHead>
               <HistoryError history={history} />
             </>
           )}

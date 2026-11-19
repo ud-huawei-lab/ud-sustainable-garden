@@ -56,7 +56,7 @@ test("sample devices add up to the measured site load", () => {
   assert.equal(sampleBreakdown(true, null, NIGHT), null);
 });
 
-test("the energy page renders device rows only with sample data on", async (t) => {
+test("the energy page lists devices but shows device power only with sample data on", async (t) => {
   const vite = await createServer({
     configFile: false,
     logLevel: "silent",
@@ -71,12 +71,15 @@ test("the energy page renders device rows only with sample data on", async (t) =
     );
   const off = render(false);
   assert.ok(off.includes("Site uses"));
-  assert.ok(off.includes("Per-device power needs smart plugs."));
   assert.ok(off.includes("+2.42"));
-  for (const name of deviceNames) assert.ok(!off.includes(name), name);
+  // Devices are listed by name with no number until a smart plug measures them.
+  for (const name of deviceNames) assert.ok(off.includes(name), name);
+  assert.ok(off.includes("No plug yet"));
+  for (const d of sampleDevices)
+    assert.ok(!off.includes(`${d.watts} W`), d.name);
   const on = render(true);
   for (const name of deviceNames) assert.ok(on.includes(name), name);
-  assert.ok(!on.includes("Per-device power needs smart plugs."));
+  assert.ok(!on.includes("No plug yet"));
 });
 
 test("sample energy data stays out of real data and the assistant", async () => {

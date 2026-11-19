@@ -367,3 +367,13 @@
     justify-content: space-between;
   }
 }
+
+.energy-page .energy-card-row.muted {
+  fill: var(--muted);
+  opacity: 0.75;
+}
+.energy-page .energy-legend-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px 0 4px;
+}

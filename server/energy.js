@@ -10,10 +10,17 @@ const DUBAI_OFFSET = 4 * HOUR;
 // The inverter reports every five minutes. Thirty minutes with no row from any
 // inverter sensor means the link was down, even when HA shows no gap.
 const SILENCE_LIMIT = 30 * MINUTE;
-const BUCKET = 10 * MINUTE;
 const DAYS = 14;
 // A daily counter that falls by more than this has been reset at midnight.
 const RESET_DROP = 0.05;
+
+// Chart ranges: how far back the power and battery charts reach, and the
+// averaging step that keeps each one at a readable number of points.
+export const ENERGY_RANGES = {
+  "24h": { span: DAY, bucket: 10 * MINUTE },
+  "7d": { span: 7 * DAY, bucket: HOUR },
+  "30d": { span: 30 * DAY, bucket: 4 * HOUR },
+};
 
 export const POWER_KEYS = ["solar", "load", "battery", "soc"];
 export const COUNTER_KEYS = [
@@ -27,12 +34,13 @@ const dubaiMidnight = (time) =>
 const dubaiDate = (time) =>
   new Date(time + DUBAI_OFFSET).toISOString().slice(0, 10);
 
-export function energyWindows(now = Date.now()) {
+export function energyWindows(now = Date.now(), range = "24h") {
+  const { span } = ENERGY_RANGES[range] || ENERGY_RANGES["24h"];
   const today = dubaiMidnight(now);
   let night = today + 2 * HOUR;
   if (night > now) night -= DAY;
   return {
-    day: { start: now - DAY, end: now },
+    day: { start: now - span, end: now },
     days: { start: today - (DAYS - 1) * DAY, end: now },
     night,
   };
@@ -96,8 +104,9 @@ const round = (number, digits = 1) =>
   number == null ? null : Number(number.toFixed(digits));
 
 // rows holds raw HA recorder rows for each key of ENERGY_ENTITIES.
-export function summariseEnergy(rows, now = Date.now()) {
-  const windows = energyWindows(now);
+export function summariseEnergy(rows, now = Date.now(), range = "24h") {
+  const windows = energyWindows(now, range);
+  const BUCKET = (ENERGY_RANGES[range] || ENERGY_RANGES["24h"]).bucket;
   const { start, end } = windows.day;
   const points = dropGlitches(
     Object.fromEntries(
@@ -155,6 +164,7 @@ export function summariseEnergy(rows, now = Date.now()) {
   return {
     source: "Home Assistant",
     day: {
+      range: ENERGY_RANGES[range] ? range : "24h",
       start,
       end,
       step: BUCKET,
@@ -200,11 +210,11 @@ async function recorded(ha, keys, start, end) {
   );
 }
 
-export async function energyInsights(ha, now = Date.now()) {
-  const windows = energyWindows(now);
+export async function energyInsights(ha, now = Date.now(), range = "24h") {
+  const windows = energyWindows(now, range);
   const [power, counters] = await Promise.all([
     recorded(ha, POWER_KEYS, windows.day.start, windows.day.end),
     recorded(ha, COUNTER_KEYS, windows.days.start, windows.days.end),
   ]);
-  return summariseEnergy({ ...power, ...counters }, now);
+  return summariseEnergy({ ...power, ...counters }, now, range);
 }
