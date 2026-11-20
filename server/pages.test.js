@@ -40,14 +40,19 @@ test("the weather page keeps every sensor with its value and history action", as
   assert.ok(html.includes("calculated"));
 });
 
-test("the plants page shows soil only with the sample switch on", async (t) => {
-  const PlantsPage = await load(t, "/src/Plants.jsx");
-  const off = renderToString(createElement(PlantsPage, { sample: false }));
-  assert.ok(off.includes('id="soil"'));
+test("the soil page shows readings only with the sample switch on", async (t) => {
+  const SoilPage = await load(t, "/src/Soil.jsx");
+  const off = renderToString(createElement(SoilPage, { sample: false }));
   assert.ok(off.includes("No soil sensors yet"));
   for (const word of ["WH51 sensor per tree", "Last watered", "soil-cards"])
     assert.ok(!off.includes(word), word);
-  const on = renderToString(createElement(PlantsPage, { sample: true }));
-  assert.ok(on.includes('id="soil"'));
+  const on = renderToString(createElement(SoilPage, { sample: true }));
+  assert.ok(on.includes("soil-cards"));
   assert.ok(!on.includes("No soil sensors yet"));
+});
+
+test("the plants page no longer holds soil", async (t) => {
+  const PlantsPage = await load(t, "/src/Plants.jsx");
+  const html = renderToString(createElement(PlantsPage));
+  assert.ok(!html.includes('id="soil"'));
 });

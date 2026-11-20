@@ -13,6 +13,11 @@ import { gardenTrees } from "../shared/garden-layout.js";
 // Default 3D view: the setup on the paving, seen from behind Camera 1.
 export const OVERVIEW = { position: [7.5, 5.2, 5.5], target: [-0.9, 0.7, -4] };
 // Soil page view: the two pots in front, Ghaf and Sidr on the field behind.
+// Soil page: all four trees, pots in front and the slope behind.
+export const SOIL_VIEW = {
+  position: [13.5, 11, 5.5],
+  target: [5, -0.5, -12.5],
+};
 export const TREE_VIEW = { position: [2, 8, 6], target: [4, -1, -13] };
 
 // ---------- ground shape ----------
@@ -96,10 +101,10 @@ const MANGO = [-0.05, -3.3],
   LEMON = [1.17, -3.12];
 // Trunk spots in the twin, looked up by name so the order follows gardenTrees.
 const TREE_SPOTS = {
-  Mango: { x: MANGO[0], z: MANGO[1], potted: true, top: 1.05, glow: 0.95 },
-  Lemon: { x: LEMON[0], z: LEMON[1], potted: true, top: 1.4, glow: 0.95 },
-  Ghaf: { x: GHAF[0], z: GHAF[1], potted: false, top: 1.85, glow: 1.5 },
-  Sidr: { x: SIDR[0], z: SIDR[1], potted: false, top: 1.3, glow: 1.5 },
+  Mango: { x: MANGO[0], z: MANGO[1], potted: true, top: 1.05, glow: 1.2 },
+  Lemon: { x: LEMON[0], z: LEMON[1], potted: true, top: 1.4, glow: 1.2 },
+  Ghaf: { x: GHAF[0], z: GHAF[1], potted: false, top: 1.85, glow: 2.4 },
+  Sidr: { x: SIDR[0], z: SIDR[1], potted: false, top: 1.3, glow: 2.4 },
 };
 const treeSpots = gardenTrees.map((t) => TREE_SPOTS[t.name]);
 const PLAN_CENTRE = [(B.x0 + B.x1) / 2, (B.z0 + B.z1) / 2];
@@ -115,6 +120,7 @@ export function createTwinScene(
     focus = null,
     canopy = false,
     surroundings = false,
+    labelOffsets = {},
   } = {},
 ) {
   const plan = view === "2d";
@@ -1816,7 +1822,8 @@ export function createTwinScene(
       if (!element || !labelsVisible) return;
       vector.set(...position).project(camera);
       const scale = Math.min(1, width / 900);
-      const [offsetX, offsetY] = focus ? [0, -6] : offsets[index];
+      const [offsetX, offsetY] =
+        labelOffsets[index] ?? (focus ? [0, -6] : offsets[index]);
       const size = labelSizes[index] ?? { width: 120, height: 42 };
       const left = THREE.MathUtils.clamp(
         (vector.x * 0.5 + 0.5) * width + offsetX * scale - size.width / 2,

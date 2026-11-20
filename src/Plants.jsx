@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { format, time } from "./data.js";
 import GrowthMarks from "./GrowthMarks.jsx";
 import { sampleNights, SHOW_SAMPLE_GROWTH } from "./growthSample.js";
@@ -6,9 +6,6 @@ import { Chart } from "./History.jsx";
 import InfoTip from "./InfoTip.jsx";
 import Skeleton from "./Skeleton.jsx";
 import { Head, Reading, Row, Seg } from "./ui.jsx";
-
-// Soil loads the 3D scene, so it only loads while the Sample data switch is on.
-const SoilSection = lazy(() => import("./Soil.jsx"));
 
 const FRAME = { width: 3840, height: 2160 };
 // Wide crops for the desktop frame; the tight crops fit a phone.
@@ -306,7 +303,7 @@ function Compare({ results }) {
   );
 }
 
-export default function PlantsPage({ sample = false, dark = false }) {
+export default function PlantsPage() {
   const [view, setView] = useState("pots");
   // The chosen view is drawn on top of the last fully drawn one and fades in
   // only after its own image has decoded, so the marks never sit on the other
@@ -421,28 +418,6 @@ export default function PlantsPage({ sample = false, dark = false }) {
         ))}
       </div>
       <Compare results={results} />
-      <section id="soil" className="plants-soil" aria-labelledby="soil-title">
-        <Head
-          title="Soil moisture"
-          id="soil-title"
-          info="Soil moisture needs one sensor at each tree. Bands need calibrating for each pot."
-        />
-        {sample ? (
-          <Suspense
-            fallback={<Skeleton kind="chart" label="Loading soil moisture" />}
-          >
-            <SoilSection sample={sample} dark={dark} />
-          </Suspense>
-        ) : (
-          <div className="g-panel plants-soil-empty">
-            <p className="soil-empty-title">No soil sensors yet</p>
-            <p className="g-note">
-              Soil moisture appears here once a sensor is installed at each
-              tree.
-            </p>
-          </div>
-        )}
-      </section>
     </section>
   );
 }

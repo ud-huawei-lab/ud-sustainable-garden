@@ -815,13 +815,7 @@
   stroke: var(--base);
   stroke-width: 2;
 }
-.plants-soil {
-  scroll-margin-top: 16px;
-}
-.plants-soil > .g-head h2 {
-  font-size: 15px;
-}
-.plants-soil-empty {
+.soil-page-empty {
   max-width: none;
   margin: 0;
 }
@@ -830,7 +824,7 @@
   font-weight: 500;
   margin-bottom: 4px;
 }
-.page-plants .soil-cards {
+.page-soil .soil-cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0;
@@ -870,15 +864,36 @@
 .soil-scale i.on {
   opacity: 1;
 }
-.page-plants .soil-lower {
+.page-soil .soil-lower {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   gap: 16px;
 }
-.page-plants .soil-scene {
+.page-soil .soil-scene {
+  min-height: 470px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
+}
+.page-soil .soil-scene .twin-canvas {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.page-soil .soil-scene .scene-label {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--base);
+  color: var(--text);
+  box-shadow: none;
+}
+.page-soil .soil-scene .scene-label strong {
+  font-size: 13px;
+  font-weight: 600;
+}
+.page-soil .soil-scene .scene-label span {
+  font-size: 13px;
+  color: var(--text);
 }
 .soil-trees {
   margin-bottom: 10px;
@@ -942,7 +957,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .plants-trees,
-  .page-plants .soil-cards {
+  .page-soil .soil-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .tree-card:nth-child(odd),
@@ -959,7 +974,7 @@
     border-top: 1px solid var(--line);
     margin-top: 10px;
   }
-  .page-plants .soil-lower {
+  .page-soil .soil-lower {
     grid-template-columns: minmax(0, 1fr);
   }
   .wx-all-cols {
@@ -1067,7 +1082,7 @@
     font-size: 11px;
   }
   .plants-trees,
-  .page-plants .soil-cards {
+  .page-soil .soil-cards {
     grid-template-columns: minmax(0, 1fr);
   }
   .tree-card,
@@ -1094,10 +1109,23 @@
 
 /* Plants: the chosen camera view sits on top of the last one and fades in once
    its image has decoded. */
-.plants-frame { position: relative; }
-.plants-frame-art.top { position: relative; }
-.plants-frame-art:not(.top) { position: absolute; inset: 0; width: 100%; height: 100%; }
-.plants-frame-art.top.waiting { opacity: 0; }
+.plants-frame {
+  position: relative;
+}
+.plants-frame-art.top {
+  position: relative;
+}
+.plants-frame-art:not(.top) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.plants-frame-art.top.waiting {
+  opacity: 0;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .plants-frame-art.top { transition: opacity 0.4s ease-out; }
+  .plants-frame-art.top {
+    transition: opacity 0.4s ease-out;
+  }
 }

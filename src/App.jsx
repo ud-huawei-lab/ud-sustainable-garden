@@ -10,6 +10,7 @@ import {
   Droplets,
   Sprout,
   Zap,
+  Shovel,
 } from "lucide-react";
 import { useReadings } from "./data.js";
 import WeatherPage from "./Weather.jsx";
@@ -21,11 +22,14 @@ import WaterPage from "./Water.jsx";
 import PlantsPage from "./Plants.jsx";
 import EnergyPage from "./Energy.jsx";
 const Home = lazy(() => import("./Home.jsx"));
+// Soil opens the 3D scene, so it loads on demand like Home.
+const SoilPage = lazy(() => import("./Soil.jsx"));
 const pages = {
   home: "Garden: digital twin",
   water: "Water: air moisture and plant demand",
   energy: "Energy: solar and battery",
-  plants: "Plants: plant size and soil moisture",
+  plants: "Plants: plant size from the cameras",
+  soil: "Soil: moisture at each tree",
   weather: "Weather: current conditions and all readings",
   cameras: "Cameras: garden CCTV",
 };
@@ -34,13 +38,13 @@ const navItems = [
   ["water", "Water", Droplets],
   ["energy", "Energy", Zap],
   ["plants", "Plants", Sprout],
+  ["soil", "Soil", Shovel],
   ["weather", "Weather", CloudSun],
   ["cameras", "Cameras", Cctv],
 ];
 // Old pages were merged. Their hashes redirect to the new page and, where it
 // helps, to the section that holds the old content.
 const redirects = {
-  soil: ["plants", "soil"],
   overview: ["weather", null],
   readings: ["weather", "all-readings"],
   history: ["weather", "all-readings"],
@@ -227,7 +231,14 @@ export default function App({ onSignOut, signingOut }) {
             onHistory={showHistory}
           />
         )}
-        {page === "plants" && <PlantsPage sample={sample} dark={dark} />}
+        {page === "plants" && <PlantsPage />}
+        {page === "soil" && (
+          <Suspense
+            fallback={<Skeleton kind="scene" label="Loading soil moisture" />}
+          >
+            <SoilPage sample={sample} dark={dark} />
+          </Suspense>
+        )}
         {page === "weather" && (
           <WeatherPage
             entities={data.entities}

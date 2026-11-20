@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { format } from "./data.js";
 import { Chart } from "./History.jsx";
-import { createTwinScene, TREE_VIEW } from "./twinScene.js";
+import { createTwinScene, SOIL_VIEW } from "./twinScene.js";
 import { sampleSoil, soilBands } from "./soilSample.js";
 import { Head, RangeSelect, Reading, Row, Seg } from "./ui.jsx";
 
@@ -22,7 +22,12 @@ function SoilScene({ trees, dark }) {
     try {
       setFailed(false);
       scene.current = createTwinScene(host.current, dark, markers.current, {
-        focus: TREE_VIEW,
+        focus: SOIL_VIEW,
+        // The pots stand close together, so their labels split left and right.
+        labelOffsets: {
+          [FIRST_TREE_LABEL]: [-60, -6],
+          [FIRST_TREE_LABEL + 1]: [60, -6],
+        },
         canopy: new URLSearchParams(location.search).get("canopy") !== "off",
       });
       scene.current.setLabelsVisible(true);
@@ -50,9 +55,12 @@ function SoilScene({ trees, dark }) {
               (markers.current[FIRST_TREE_LABEL + index] = element)
             }
             className="scene-label"
+            data-tree={tree.id}
           >
             <strong>{tree.name}</strong>
-            <span>{format(tree.moisture, 0)} %</span>
+            <span>
+              {format(tree.moisture, 0)} %, {soilBands[tree.band].label}
+            </span>
           </div>
         ))}
       </div>
@@ -67,9 +75,9 @@ function SoilScene({ trees, dark }) {
   );
 }
 
-// Soil moisture section of the Plants page. It only mounts while the Sample
-// data switch is on, because no soil sensor exists yet.
-export default function SoilSection({ sample, dark }) {
+// Soil moisture for each tree. The readings only exist while the Sample data
+// switch is on, because no soil sensor is installed yet.
+function SoilSection({ sample, dark }) {
   const soil = useMemo(() => sampleSoil(sample), [sample]);
   const [treeId, setTreeId] = useState("mango");
   const [range, setRange] = useState("7d");
@@ -170,5 +178,27 @@ export default function SoilSection({ sample, dark }) {
         </section>
       </div>
     </>
+  );
+}
+
+export default function SoilPage({ sample = false, dark = false }) {
+  return (
+    <section className="g-page soil-page" aria-labelledby="soil-title">
+      <Head
+        title="Soil moisture"
+        id="soil-title"
+        info="Soil moisture needs one sensor at each tree. Bands need calibrating for each pot."
+      />
+      {sample ? (
+        <SoilSection sample={sample} dark={dark} />
+      ) : (
+        <div className="g-panel soil-page-empty">
+          <p className="soil-empty-title">No soil sensors yet</p>
+          <p className="g-note">
+            Soil moisture appears here once a sensor is installed at each tree.
+          </p>
+        </div>
+      )}
+    </section>
   );
 }
