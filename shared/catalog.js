@@ -101,9 +101,9 @@ Object.assign(metrics, {
     measurement: "%",
   },
   solar_today: {
-    label: "Solar made today",
+    label: "Solar generated today",
     unit: "kWh",
-    series: [["Solar made", ENERGY_ENTITIES.solarToday]],
+    series: [["Solar generated", ENERGY_ENTITIES.solarToday]],
     measurement: "kWh",
   },
   used_today: {

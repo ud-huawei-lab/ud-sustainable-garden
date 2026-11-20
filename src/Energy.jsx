@@ -249,7 +249,7 @@ function Kpis({ live, irradiance, onHistory }) {
         onHistory={onHistory}
       />
       <Kpi
-        label="Solar made today"
+        label="Solar generated today"
         icon={SunMedium}
         value={format(live.solarToday)}
         unit="kWh"
@@ -702,7 +702,7 @@ function DayCharts({ day, range, onRange }) {
   return (
     <>
       <PanelHead
-        title="Solar made and power used"
+        title="Solar generated and power used"
         info={`When solar is above power used, the extra charges the battery (shaded). When it is below, the battery covers the gap. Once the battery is full, the inverter holds solar down to what the site uses. ${long ? (day.step >= 4 * HOUR ? "Four-hour" : "One-hour") : "Ten-minute"} averages of inverter readings. Gaps are times with no reading.`}
       >
         <Toggle
@@ -715,7 +715,7 @@ function DayCharts({ day, range, onRange }) {
       {known(solar) || known(load) ? (
         <LineChart
           id="power"
-          label={`Solar made and power used over ${span}, in kilowatts`}
+          label={`Solar generated and power used over ${span}, in kilowatts`}
           step={day.step}
           height={200}
           points={solar}
@@ -742,7 +742,7 @@ function DayCharts({ day, range, onRange }) {
             <>
               <span>{tipTime(solar[i].time, i === n - 1)}</span>
               <div>
-                <span>Solar made</span>
+                <span>Solar generated</span>
                 <strong>{format(solar[i].value, 2)} kW</strong>
               </div>
               <div>
@@ -764,7 +764,7 @@ function DayCharts({ day, range, onRange }) {
       <div className="energy-legend-row">
         <Legend
           items={[
-            ["Solar made", "line", colors.solar],
+            ["Solar generated", "line", colors.solar],
             ["Power used", "line", colors.load],
             ["Extra solar", "fill", colors.solar],
           ]}
@@ -1181,7 +1181,7 @@ function DaysChart({ days }) {
   const height = 240;
   const m = { l: 40, r: 8, t: 24, b: 24 };
   const series = [
-    ["solar", "Solar made", "fill", "var(--energy-solar)"],
+    ["solar", "Solar generated", "fill", "var(--energy-solar)"],
     ["used", "Used", "fill", "var(--energy-load)"],
     ["charged", "Battery in", "outline", "var(--energy-battery)"],
     ["discharged", "Battery out", "outline", "var(--muted)"],
@@ -1219,7 +1219,7 @@ function DaysChart({ days }) {
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           tabIndex={0}
-          aria-label="Solar made, energy used and battery in and out per day, in kilowatt hours"
+          aria-label="Solar generated, energy used and battery in and out per day, in kilowatt hours"
           onPointerMove={pick}
           onPointerDown={pick}
           onPointerLeave={() => setHover(null)}
@@ -1378,7 +1378,7 @@ function EnergyDays({ history }) {
       >
         <Legend
           items={[
-            ["Solar made", "fill", "var(--energy-solar)"],
+            ["Solar generated", "fill", "var(--energy-solar)"],
             ["Used", "fill", "var(--energy-load)"],
             ["Battery in", "outline", "var(--energy-battery)"],
             ["Battery out", "outline", "var(--muted)"],
@@ -1454,7 +1454,7 @@ export default function EnergyPage({ entities, sample, onHistory }) {
         >
           {history.loading && !history.data ? (
             <>
-              <PanelHead title="Solar made and power used">
+              <PanelHead title="Solar generated and power used">
                 <Toggle
                   label="Chart range"
                   options={RANGES}
@@ -1475,7 +1475,7 @@ export default function EnergyPage({ entities, sample, onHistory }) {
             />
           ) : (
             <>
-              <PanelHead title="Solar made and power used">
+              <PanelHead title="Solar generated and power used">
                 <Toggle
                   label="Chart range"
                   options={RANGES}
