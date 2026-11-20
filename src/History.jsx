@@ -5,6 +5,25 @@ import { format, time } from "./data.js";
 import { Panel } from "./Weather.jsx";
 import Skeleton from "./Skeleton.jsx";
 
+// Ranges longer than two days get one label per whole day (Dubai midnight),
+// thinned to at most `count`, instead of evenly spaced odd times.
+const DAY_MS = 86400000;
+const DUBAI_MS = 4 * 3600000;
+const dayOnly = {
+  day: "numeric",
+  month: "short",
+  hour: undefined,
+  minute: undefined,
+};
+export function dayTicks(start, end, count) {
+  const first = Math.ceil((start + DUBAI_MS) / DAY_MS) * DAY_MS - DUBAI_MS;
+  const days = Math.floor((end - first) / DAY_MS) + 1;
+  const step = Math.max(1, Math.ceil(days / count));
+  const out = [];
+  for (let t = first; t <= end; t += step * DAY_MS) out.push(t);
+  return out;
+}
+
 const colors = ["var(--chart-primary)", "var(--chart-secondary)"];
 const localInput = (value) =>
   new Date(value + 4 * 3600000).toISOString().slice(0, 16);
@@ -253,27 +272,37 @@ export function Chart({ data, metric }) {
             </text>
           ))}
         {!metric.daily &&
-          Array.from({ length: ticks }, (_, i) => {
-            const t = data.start + ((data.end - data.start) * i) / (ticks - 1);
-            return (
-              <text
-                key={i}
-                className="chart-label"
-                x={x(t)}
-                y="272"
-                textAnchor={
-                  i === 0 ? "start" : i === ticks - 1 ? "end" : "middle"
-                }
-              >
-                {time(
-                  t,
-                  data.end - data.start > 2 * 86400000
-                    ? { day: "numeric", month: "short" }
-                    : {},
-                )}
-              </text>
-            );
-          })}
+          (data.end - data.start > 2 * 86400000
+            ? dayTicks(data.start, data.end, width < 500 ? 4 : 8)
+                .filter((t) => x(t) > 48 + 28 && x(t) < 48 + chartWidth - 28)
+                .map((t) => (
+                  <text
+                    key={t}
+                    className="chart-label"
+                    x={x(t)}
+                    y="272"
+                    textAnchor="middle"
+                  >
+                    {time(t, dayOnly)}
+                  </text>
+                ))
+            : Array.from({ length: ticks }, (_, i) => {
+                const t =
+                  data.start + ((data.end - data.start) * i) / (ticks - 1);
+                return (
+                  <text
+                    key={i}
+                    className="chart-label"
+                    x={x(t)}
+                    y="272"
+                    textAnchor={
+                      i === 0 ? "start" : i === ticks - 1 ? "end" : "middle"
+                    }
+                  >
+                    {time(t)}
+                  </text>
+                );
+              }))}
         {data.series.map((s, index) => (
           <g key={s.name}>
             {metric.bars ? (
