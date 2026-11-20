@@ -1101,7 +1101,7 @@ function PowerFlow({ live, irradiance, history, sample }) {
   // it each device is still listed, but with no number: no smart plug yet.
   const devices =
     sampleBreakdown(sample, values.load, values.time) ??
-    [...sampleDevices.map((d) => d.name), "Always-on"].map((name) => ({
+    [...sampleDevices.map((d) => d.name), "Base load"].map((name) => ({
       name,
       watts: null,
       note: "No plug yet",

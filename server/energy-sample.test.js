@@ -9,7 +9,7 @@ import { sampleBreakdown, sampleDevices } from "../src/energySample.js";
 
 const NIGHT = Date.UTC(2026, 10, 18, 22); // 02:00 in Dubai
 const NOON = Date.UTC(2026, 10, 19, 9); // 13:00 in Dubai
-const deviceNames = [...sampleDevices.map((d) => d.name), "Always-on"];
+const deviceNames = [...sampleDevices.map((d) => d.name), "Base load"];
 
 const entities = {
   [ENERGY_ENTITIES.solar]: { state: "3377" },

@@ -45,7 +45,7 @@ const running = (device, hour) =>
   device.runs.some(([from, to]) => hour >= from && hour < to);
 
 // Per-device split of a site load at a moment. Returns null unless the Sample
-// data switch is on, so nothing is computed for the real view. Always-on is
+// data switch is on, so nothing is computed for the real view. Base load is
 // what is left of the site load after the sample devices.
 export function sampleBreakdown(enabled, siteWatts, time) {
   if (enabled !== true || siteWatts == null || !Number.isFinite(time))
@@ -69,7 +69,7 @@ export function sampleBreakdown(enabled, siteWatts, time) {
     ...devices,
     {
       id: "alwaysOn",
-      name: "Always-on",
+      name: "Base load",
       watts: left,
       device: "Smart plug",
       entity: null,
