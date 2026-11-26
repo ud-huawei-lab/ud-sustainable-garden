@@ -73,7 +73,7 @@ export default function App({ onSignOut, signingOut }) {
   const [route, setRoute] = useState(resolveRoute);
   const page = route.page;
   const [metric, setMetric] = useState(null);
-  const [sample, setSample] = useState(false);
+  const [sample, setSample] = useState(true);
   const dialog = useRef(null);
   useEffect(() => {
     const changed = () => {
