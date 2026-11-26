@@ -15,10 +15,16 @@ import {
   Play,
   Pause,
 } from "lucide-react";
-import { createGardenScene } from "./gardenScene.js";
+import IsoGarden from "./IsoGarden.jsx";
+import { createTwinScene } from "./twinScene.js";
 import { read } from "./data.js";
 import { gardenTrees } from "../shared/garden-layout.js";
 import { sceneWind, sceneBrightness } from "../shared/scene-weather.js";
+// Where the slope trees stand in the digital twin.
+const treeLevels = {
+  Ghaf: "Field by the channel",
+  Sidr: "Field past the channel",
+};
 export default function Home({
   entities,
   dark,
@@ -31,6 +37,22 @@ export default function Home({
     markers = useRef([]),
     scene = useRef(null);
   const [error, setError] = useState(false);
+  // "model" is the 3D twin, "drawing" the isometric site drawing; remembered per browser.
+  const [mode, setMode] = useState(() => {
+    try {
+      return localStorage.getItem("garden-view-mode") === "drawing"
+        ? "drawing"
+        : "model";
+    } catch {
+      return "model";
+    }
+  });
+  const chooseMode = (next) => {
+    setMode(next);
+    try {
+      localStorage.setItem("garden-view-mode", next);
+    } catch {}
+  };
   const [view, setView] = useState("3d");
   const [revolving, setRevolving] = useState(false);
   const [showLabels, setShowLabels] = useState(false);
@@ -38,22 +60,27 @@ export default function Home({
   const [sunEnabled, setSunEnabled] = useState(false);
   const [sunHour, setSunHour] = useState(6);
   useEffect(() => {
+    if (mode !== "model") return;
     try {
       setError(false);
-      scene.current = createGardenScene(host.current, dark, markers.current, {
+      scene.current = createTwinScene(host.current, dark, markers.current, {
         view,
         sunHour,
         onSunTime: setSunHour,
+        canopy: new URLSearchParams(location.search).get("canopy") !== "off",
       });
     } catch {
       setError(true);
     }
-    return () => scene.current?.dispose();
-  }, [dark, view]);
+    return () => {
+      scene.current?.dispose();
+      scene.current = null;
+    };
+  }, [dark, view, mode]);
   useEffect(() => {
     scene.current?.setRevolving(revolving);
     scene.current?.setLabelsVisible(showLabels);
-  }, [revolving, showLabels, dark, view]);
+  }, [revolving, showLabels, dark, view, mode]);
   useEffect(() => {
     scene.current?.setSunEnabled(sunEnabled);
     scene.current?.setSunMode(sunMode);
@@ -68,27 +95,46 @@ export default function Home({
         entities["sensor.ambient_weather_irradiance"],
       ),
     );
-  }, [entities, sunMode, sunEnabled, dark, view]);
+  }, [entities, sunMode, sunEnabled, dark, view, mode]);
   const cycleTime = `${String(Math.floor(sunHour)).padStart(2, "0")}:${String(Math.floor((sunHour % 1) * 60)).padStart(2, "0")}`;
   const labels = [
     ["Weather station", "Outdoor sensors", () => onHistory("temperature")],
     ["Humidity extractors", "Two units", () => onHistory("humidity")],
     ["Water collection tank", "Extractor → tank → plants", () => onCameras()],
-    ["Camera 1", "Extractor mount", onCameras],
-    ["Camera 2", "Centre of parking canopy", onCameras],
-    ...gardenTrees.map((tree) => [tree.name, tree.level, onCameras]),
+    ["Camera 1", "Pole by the pots", onCameras],
+    ["Camera 2", "Pole on the slope", onCameras],
+    ...gardenTrees.map((tree) => [
+      tree.name,
+      treeLevels[tree.name] ?? tree.level,
+      onCameras,
+    ]),
   ];
   return (
     <section className="twin-page">
-      <div className="twin-stage">
-        <div ref={host} className="twin-canvas" />
-        {error && (
+      <div className={`twin-stage${mode === "drawing" ? " drawing-mode" : ""}`}>
+        {mode === "drawing" ? (
+          <IsoGarden
+            entities={entities}
+            sample={sample}
+            dark={dark}
+            labels
+            onSelect={(id) => {
+              if (id === "weather") onHistory("temperature");
+              else if (id === "extractors") onHistory("humidity");
+              else if (id === "solar" || id === "battery") onHistory("solar");
+              else onCameras();
+            }}
+          />
+        ) : (
+          <div ref={host} className="twin-canvas" />
+        )}
+        {mode === "model" && error && (
           <div className="scene-fallback">
             This browser could not open the 3D view. Use Overview for sensor
             readings and Cameras for the live feeds.
           </div>
         )}
-        <div className="scene-labels" hidden={!showLabels}>
+        <div className="scene-labels" hidden={!showLabels || mode !== "model"}>
           {labels.map(([title, value, action], index) => (
             <button
               key={title}
@@ -161,66 +207,90 @@ export default function Home({
           role="group"
           aria-label="Garden view controls"
         >
-          <button
-            className="icon-button"
-            aria-label="Rotate garden left"
-            disabled={view === "2d"}
-            onClick={() => scene.current?.orbit(-0.25)}
-          >
-            <ChevronLeft size={17} />
-          </button>
-          <button
-            className="icon-button"
-            aria-label="Rotate garden right"
-            disabled={view === "2d"}
-            onClick={() => scene.current?.orbit(0.25)}
-          >
-            <ChevronRight size={17} />
-          </button>
-          <button
-            className="icon-button"
-            aria-label="Zoom into garden"
-            onClick={() => scene.current?.zoom(0.85)}
-          >
-            <Plus size={17} />
-          </button>
-          <button
-            className="icon-button"
-            aria-label="Zoom out of garden"
-            onClick={() => scene.current?.zoom(1.15)}
-          >
-            <Minus size={17} />
-          </button>
-          <button
-            className="icon-button"
-            aria-label="Reset garden view"
-            onClick={() => scene.current?.reset()}
-          >
-            <RotateCcw size={17} />
-          </button>
+          {mode === "model" && (
+            <>
+              <button
+                className="icon-button"
+                aria-label="Rotate garden left"
+                disabled={view === "2d"}
+                onClick={() => scene.current?.orbit(-0.25)}
+              >
+                <ChevronLeft size={17} />
+              </button>
+              <button
+                className="icon-button"
+                aria-label="Rotate garden right"
+                disabled={view === "2d"}
+                onClick={() => scene.current?.orbit(0.25)}
+              >
+                <ChevronRight size={17} />
+              </button>
+              <button
+                className="icon-button"
+                aria-label="Zoom into garden"
+                onClick={() => scene.current?.zoom(0.85)}
+              >
+                <Plus size={17} />
+              </button>
+              <button
+                className="icon-button"
+                aria-label="Zoom out of garden"
+                onClick={() => scene.current?.zoom(1.15)}
+              >
+                <Minus size={17} />
+              </button>
+              <button
+                className="icon-button"
+                aria-label="Reset garden view"
+                onClick={() => scene.current?.reset()}
+              >
+                <RotateCcw size={17} />
+              </button>
+            </>
+          )}
           <details className="scene-settings">
             <summary aria-label="Garden view settings" title="View settings">
               <Settings2 size={18} />
             </summary>
             <div className="scene-settings-panel">
               <div
-                className="view-switch"
+                className="view-switch mode-switch"
                 role="group"
-                aria-label="Garden view"
+                aria-label="Garden view type"
               >
                 <button
-                  aria-pressed={view === "3d"}
-                  onClick={() => setView("3d")}
+                  aria-pressed={mode === "model"}
+                  onClick={() => chooseMode("model")}
                 >
-                  3D
+                  Model
                 </button>
                 <button
-                  aria-pressed={view === "2d"}
-                  onClick={() => setView("2d")}
+                  aria-pressed={mode === "drawing"}
+                  onClick={() => chooseMode("drawing")}
                 >
-                  2D
+                  Drawing
                 </button>
               </div>
+              {mode === "model" && (
+                <div
+                  className="view-switch"
+                  role="group"
+                  aria-label="Garden view"
+                >
+                  <button
+                    aria-pressed={view === "3d"}
+                    onClick={() => setView("3d")}
+                  >
+                    3D
+                  </button>
+                  <button
+                    aria-pressed={view === "2d"}
+                    onClick={() => setView("2d")}
+                  >
+                    2D
+                  </button>
+                </div>
+              )}
               <label>
                 <span>Revolve</span>
                 <input

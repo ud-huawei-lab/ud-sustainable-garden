@@ -1,25 +1,36 @@
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;450;500;550;600;650;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Sofia+Sans+Condensed:wght@300;400;500;600&display=swap");
 
 :root {
-  font-family:
-    Inter,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
-  color: #262626;
-  background: #fafafa;
+  font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--text);
+  background: var(--base);
   font-synthesis: none;
   font-weight: 400;
-  --base: #fafafa;
-  --surface: rgba(255, 255, 255, 0.86);
-  --text: #262626;
-  --muted: #737373;
-  --line: rgba(38, 38, 38, 0.09);
-  --subtle: #f4f3f0;
-  --accent: #a06b22;
-  --chart-line: rgba(80, 80, 80, 0.12);
-  --shadow: 0 1px 2px #00000009, 0 1px 4px #00000004;
+  /* Graphite palette (light). Existing names map to the Graphite roles:
+     --base = page, --surface = panel, --subtle = raised panel, --rail = side rail,
+     --muted = secondary text, --faint = tertiary text. */
+  --base: #e7e5df;
+  --rail: #dddbd4;
+  --surface: #efeee9;
+  --subtle: #e2e0d9;
+  --line: #cfccc3;
+  --line-strong: #b9b6ac;
+  --text: #22231f;
+  --muted: #55554e;
+  --faint: #67655d;
+  --sage: #557049;
+  --sage-fill: rgba(85, 112, 73, 0.14);
+  --ochre: #94661c;
+  --ochre-fill: rgba(148, 102, 28, 0.13);
+  --accent: var(--sage);
+  --chart-line: rgba(34, 35, 31, 0.1);
+  --chart-primary: var(--sage);
+  --chart-secondary: var(--ochre);
+  --tip-bg: #2b2c2a;
+  --tip-text: #ecebe4;
+  --shadow: none;
+  --rail-w: 92px;
+  --font-num: "Sofia Sans Condensed", "IBM Plex Sans", sans-serif;
   scroll-behavior: smooth;
   color-scheme: light;
 }
@@ -28,14 +39,11 @@
 }
 body {
   margin: 0;
-  background:
-    radial-gradient(
-      ellipse at 75% 0,
-      rgba(245, 185, 73, 0.075),
-      transparent 43%
-    ),
-    var(--base);
+  background: var(--base);
+  color: var(--text);
   min-width: 320px;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
 }
 button,
 input,
@@ -75,7 +83,7 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 2px solid #9a7136;
+  outline: 1.5px solid var(--sage);
   outline-offset: 4px;
 }
 h1,
@@ -116,20 +124,6 @@ em {
 .skip-link:focus {
   top: 8px;
 }
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  background: var(--base);
-  height: 65px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  padding: 0 24px;
-  max-width: 1600px;
-  margin: auto;
-}
 .brand {
   display: flex;
   align-items: center;
@@ -156,33 +150,6 @@ em {
   text-align: left;
   color: var(--muted);
 }
-nav {
-  display: flex;
-  align-items: center;
-  gap: 26px;
-}
-nav button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  position: relative;
-  padding: 13px 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-nav button.active {
-  color: var(--text);
-  font-weight: 550;
-}
-nav button.active:after {
-  content: "";
-  position: absolute;
-  bottom: 4px;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--text);
-}
 .icon-button {
   width: 40px;
   height: 40px;
@@ -193,32 +160,10 @@ nav button.active:after {
 .icon-button:hover {
   background: var(--line);
 }
-.theme-button {
-  margin-left: auto;
-}
 main {
   max-width: 1504px;
   margin: auto;
   padding: 0 20px;
-}
-.page-intro {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
-  margin: 9px 2px 20px;
-}
-.page-intro h1 {
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: -0.25px;
-}
-.page-intro p {
-  color: var(--muted);
-  font-size: 11px;
-}
-.page-intro p span {
-  margin: 0 7px;
-  color: #b3afa8;
 }
 .weather-grid {
   display: grid;
@@ -689,7 +634,7 @@ main {
 .chart-label {
   fill: var(--muted);
   font:
-    10px Inter,
+    10px "IBM Plex Sans",
     sans-serif;
 }
 .chart-detail {
@@ -940,28 +885,31 @@ main {
   line-height: 1.7;
 }
 :root[data-theme="dark"] {
-  --base: #161616;
-  --surface: rgba(30, 30, 30, 0.93);
-  --text: #ededed;
-  --muted: #aaa6a0;
-  --line: rgba(255, 255, 255, 0.09);
-  --subtle: #292826;
-  --accent: #d4aa6d;
-  --chart-line: rgba(255, 255, 255, 0.09);
-  --shadow: 0 1px 3px #00000022;
+  --base: #2b2c2a;
+  --rail: #252624;
+  --surface: #31322f;
+  --subtle: #3a3b38;
+  --line: #41423e;
+  --line-strong: #55564f;
+  --text: #ecebe4;
+  --muted: #b6b4aa;
+  --faint: #9d9b92;
+  --sage: #a3bd8f;
+  --sage-fill: rgba(163, 189, 143, 0.16);
+  --ochre: #d8a855;
+  --ochre-fill: rgba(216, 168, 85, 0.16);
+  --accent: var(--sage);
+  --chart-line: rgba(236, 235, 228, 0.09);
+  --chart-primary: var(--sage);
+  --chart-secondary: var(--ochre);
+  --tip-bg: #1f201e;
+  --tip-text: #ecebe4;
+  --shadow: none;
   color: var(--text);
   background: var(--base);
   color-scheme: dark;
 }
-:root[data-theme="dark"] body {
-  background:
-    radial-gradient(
-      ellipse at 75% 0,
-      rgba(145, 113, 63, 0.06),
-      transparent 43%
-    ),
-    var(--base);
-}
+
 @media (min-width: 1400px) {
   .headline,
   .solar {
@@ -984,9 +932,6 @@ main {
   }
 }
 @media (max-width: 1100px) {
-  .topbar {
-    padding: 0 20px;
-  }
   .brand {
     min-width: 220px;
   }
@@ -1020,9 +965,6 @@ main {
   }
 }
 @media (max-width: 800px) {
-  .topbar {
-    gap: 15px;
-  }
   .brand {
     min-width: 0;
   }
@@ -1032,20 +974,6 @@ main {
   .brand > img {
     width: 34px;
     height: 34px;
-  }
-  nav {
-    gap: 18px;
-  }
-  nav button {
-    font-size: 12px;
-    gap: 6px;
-  }
-  .page-intro {
-    display: block;
-    margin-top: 12px;
-  }
-  .page-intro p {
-    margin-top: 5px;
   }
   .headline,
   .solar {
@@ -1118,13 +1046,6 @@ main {
   }
 }
 @media (max-width: 560px) {
-  .topbar {
-    height: auto;
-    min-height: 66px;
-    flex-wrap: wrap;
-    padding: 14px 16px 0;
-    gap: 4px 12px;
-  }
   .brand {
     flex: 1;
   }
@@ -1135,36 +1056,8 @@ main {
   .brand strong {
     font-size: 11px;
   }
-  .theme-button {
-    order: 1;
-  }
-  nav {
-    order: 2;
-    width: 100%;
-    justify-content: center;
-    gap: 40px;
-    margin-top: 8px;
-  }
-  nav button {
-    padding: 14px 0;
-    font-size: 12px;
-    min-height: 44px;
-  }
-  nav button.active:after {
-    bottom: 5px;
-  }
   main {
     padding: 0 12px;
-  }
-  .page-intro {
-    margin: 17px 7px;
-  }
-  .page-intro h1 {
-    font-size: 16px;
-  }
-  .page-intro p {
-    font-size: 10px;
-    line-height: 1.6;
   }
   .weather-grid {
     gap: 12px;
@@ -1367,34 +1260,7 @@ main {
 }
 
 /* Independent application pages and sensor-specific history dialogs. */
-nav a {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  position: relative;
-  padding: 13px 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-nav a.active {
-  color: var(--text);
-  font-weight: 550;
-}
-nav a.active:after {
-  content: "";
-  position: absolute;
-  bottom: 4px;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--text);
-}
-.page-name {
-  font-weight: 400;
-  color: var(--muted);
-  font-size: 13px;
-  margin-left: 6px;
-}
+
 .directory-heading {
   margin: 26px 2px 22px;
 }
@@ -1752,8 +1618,8 @@ nav a.active:after {
   padding-top: 18px;
 }
 ::selection {
-  background: #d8e6ec;
-  color: #20313a;
+  background: var(--sage-fill);
+  color: var(--text);
 }
 input {
   caret-color: var(--accent);
@@ -1805,12 +1671,6 @@ input {
   .brand {
     min-width: 210px;
   }
-  nav {
-    gap: 18px;
-  }
-  .page-intro {
-    flex-wrap: wrap;
-  }
   .scene-summary {
     width: 205px;
     padding: 16px;
@@ -1826,27 +1686,6 @@ input {
   }
   .sensor-value {
     font-size: 27px;
-  }
-  .page-name {
-    font-size: 11px;
-  }
-  .topbar {
-    flex-wrap: wrap;
-    height: auto;
-    padding-top: 14px;
-  }
-  .theme-button {
-    order: 1;
-  }
-  nav {
-    order: 2;
-    width: 100%;
-    justify-content: center;
-    gap: 26px;
-  }
-  nav a {
-    font-size: 12px;
-    min-height: 44px;
   }
   .brand {
     flex: 1;
@@ -1895,9 +1734,6 @@ input {
   }
 }
 @media (max-width: 390px) {
-  nav {
-    gap: 19px;
-  }
   .sensor-tile {
     padding: 15px;
   }
@@ -1916,30 +1752,7 @@ input {
 }
 
 /* Color belongs to measured scales; the application surfaces stay monochrome. */
-:root {
-  --base: #fff;
-  --surface: #fff;
-  --subtle: #f5f5f5;
-  --accent: #505050;
-  --chart-primary: #454545;
-  --chart-secondary: #9a9a9a;
-  background: #fff;
-}
-:root body {
-  background: #fff;
-}
-:root[data-theme="dark"] {
-  --base: #000;
-  --surface: #101010;
-  --subtle: #191919;
-  --accent: #ccc;
-  --chart-primary: #eee;
-  --chart-secondary: #858585;
-  background: #000;
-}
-:root[data-theme="dark"] body {
-  background: #000;
-}
+
 :root .headline,
 :root .solar,
 :root .wind-panel,
@@ -2100,44 +1913,11 @@ input {
   border-bottom: 1px solid var(--line);
 }
 @media (max-width: 850px) {
-  .topbar {
-    height: auto;
-    flex-wrap: wrap;
-    padding-top: 14px;
-    gap: 5px 14px;
-  }
   .brand {
     flex: 1;
   }
-  .theme-button {
-    order: 1;
-  }
-  nav {
-    order: 2;
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 0;
-  }
-  nav a {
-    justify-content: center;
-    padding: 12px 3px;
-  }
 }
-@media (max-width: 560px) {
-  nav a {
-    flex-direction: column;
-    gap: 5px;
-    font-size: 11px;
-    padding: 10px 2px;
-    min-height: 54px;
-  }
-  nav a.active:after {
-    bottom: 0;
-    left: 14%;
-    right: 14%;
-  }
-}
+
 /* A composed reading surface: comparisons, feature tiles and compact instruments. */
 .reading-intro {
   display: flex;
@@ -2548,9 +2328,6 @@ input {
   .reading-group-rain .sensor-featured {
     min-height: 200px;
   }
-  nav {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-  }
 }
 /* Reading: independent category columns. */
 .reading-columnar .reading-mosaic {
@@ -2656,18 +2433,6 @@ input {
     min-height: 215px;
   }
 }
-@media (max-width: 850px) {
-  nav {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-  }
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
 .login-page {
   min-height: 100svh;
   display: grid;
@@ -2758,13 +2523,7 @@ input {
   max-width: calc(100% - 32px);
   z-index: 20;
 }
-@media (max-width: 850px) {
-  .header-actions {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: end;
-  }
-}
+
 @media (max-width: 420px) {
   .login-panel {
     padding: 28px 24px;
@@ -3035,40 +2794,7 @@ input {
 }
 
 /* Experimental sustainability tint belongs to the page, not its cards. */
-:root {
-  --page-background:
-    radial-gradient(
-      ellipse at 85% 0%,
-      rgba(80, 145, 97, 0.15),
-      transparent 55%
-    ),
-    #fff;
-  background: var(--page-background);
-  background-attachment: fixed;
-}
-:root body {
-  background: var(--page-background);
-  background-attachment: fixed;
-  min-height: 100svh;
-}
-:root[data-theme="dark"] {
-  --page-background:
-    radial-gradient(
-      ellipse at 85% 0%,
-      rgba(55, 117, 73, 0.28),
-      transparent 55%
-    ),
-    #000;
-  background: var(--page-background);
-}
-:root[data-theme="dark"] body {
-  background: var(--page-background);
-  background-attachment: fixed;
-}
-.topbar {
-  background: var(--page-background);
-  background-attachment: fixed;
-}
+
 .twin-stage {
   background: transparent;
 }
@@ -3100,7 +2826,6 @@ input {
     display: none;
   }
 }
-
 .feed-controls {
   position: absolute;
   bottom: 56px;
@@ -3228,7 +2953,6 @@ input {
     right: 12px;
   }
 }
-
 .scene-controls {
   top: 20px;
   bottom: auto;
@@ -3255,7 +2979,6 @@ input {
     right: 12px;
   }
 }
-
 .garden-chat {
   position: fixed;
   bottom: 20px;
@@ -3524,16 +3247,11 @@ input {
   height: 44px;
   resize: none;
 }
-
 .chat-composer,
 .chat-panel {
-  background: rgba(255, 255, 255, 0.72);
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
-}
-:root[data-theme="dark"] .chat-composer,
-:root[data-theme="dark"] .chat-panel {
-  background: rgba(18, 18, 18, 0.76);
 }
 .chat-options {
   justify-content: flex-end;
@@ -3563,7 +3281,6 @@ input {
     max-width: 120px;
   }
 }
-
 .chat-composer {
   display: flex;
   align-items: center;
@@ -3855,7 +3572,6 @@ input {
     transition: none;
   }
 }
-
 .scene-sun-controls {
   border-top: 1px solid var(--line);
   margin-top: 8px;
@@ -4029,7 +3745,6 @@ input {
     transition: none;
   }
 }
-
 .water-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4080,7 +3795,7 @@ input {
   white-space: nowrap;
 }
 :is(.page-water, .page-soil) .water-switch button.selected {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--subtle);
 }
 .panel .info-tip-text {
   top: calc(100% + 8px);
@@ -4219,10 +3934,6 @@ input {
   box-shadow: -28px 0 64px rgba(0, 0, 0, 0.6);
   color: var(--text);
 }
-:root[data-theme="dark"] .water-drawer {
-  background: rgba(20, 22, 26, 0.94);
-  box-shadow: -28px 0 64px rgba(0, 0, 0, 0.85);
-}
 .water-drawer[open] {
   display: flex;
   flex-direction: column;
@@ -4299,140 +4010,13 @@ input {
   --growth-mark: #ffd54a;
 }
 /* Plants has its own green light theme. Tokens keep the header and chart in step. */
-:root:not([data-theme="dark"]):has(.page-plants) {
-  --page-background: linear-gradient(
-    100deg,
-    #07231a 0%,
-    #0b3324 34%,
-    #1b5c40 56%,
-    #2f7d55 78%,
-    #1d6044 100%
-  );
-  --base: #0c2c20;
-  --surface: transparent;
-  --subtle: rgba(255, 255, 255, 0.14);
-  --text: #f4f8ef;
-  --muted: #d7e6d3;
-  --line: rgba(255, 255, 255, 0.24);
-  --chart-line: rgba(255, 255, 255, 0.16);
-  --chart-primary: #f4f8ef;
-  --chart-secondary: #ffd27a;
-  --shadow: none;
-  color: var(--text);
-}
+
 /* Soil uses the same pattern in earth tones. */
-:root:not([data-theme="dark"]):has(.page-soil) {
-  --page-background: linear-gradient(
-    150deg,
-    #2b1c12 0%,
-    #4a3020 14%,
-    #7a5233 36%,
-    #5c3d26 66%,
-    #2e1e13 100%
-  );
-  --base: #33221a;
-  --surface: transparent;
-  --subtle: rgba(255, 255, 255, 0.14);
-  --text: #faf4ec;
-  --muted: #eadccb;
-  --line: rgba(255, 255, 255, 0.24);
-  --chart-line: rgba(255, 255, 255, 0.16);
-  --chart-primary: #faf4ec;
-  --chart-secondary: #e6c49a;
-  --shadow: none;
-  color: var(--text);
-}
-:root[data-theme="dark"]:has(.page-soil) {
-  --page-background:
-    radial-gradient(
-      ellipse at 85% 0%,
-      rgba(170, 120, 70, 0.26),
-      transparent 55%
-    ),
-    #000;
-}
-:root[data-theme="dark"] .page-soil .panel {
-  background: linear-gradient(
-    to bottom left,
-    rgba(205, 155, 105, 0.16),
-    rgba(255, 255, 255, 0.02) 75%
-  );
-}
+
 /* Water uses the same pattern in blue. */
-:root:not([data-theme="dark"]):has(.page-water) {
-  --page-background: linear-gradient(
-    150deg,
-    #0a2c4d 0%,
-    #114674 14%,
-    #1f6aa0 36%,
-    #135488 66%,
-    #0a2f52 100%
-  );
-  --base: #0c3558;
-  --surface: transparent;
-  --subtle: rgba(255, 255, 255, 0.14);
-  --text: #f3f8fd;
-  --muted: #d6e7f3;
-  --line: rgba(255, 255, 255, 0.24);
-  --chart-line: rgba(255, 255, 255, 0.16);
-  --chart-primary: #f3f8fd;
-  --chart-secondary: #a9d4f5;
-  --shadow: none;
-  color: var(--text);
-}
-:root[data-theme="dark"]:has(.page-water) {
-  --page-background:
-    radial-gradient(
-      ellipse at 85% 0%,
-      rgba(55, 110, 170, 0.3),
-      transparent 55%
-    ),
-    #000;
-}
-:root:not([data-theme="dark"]):has(:is(.page-plants, .page-water, .page-soil)) body {
-  background: transparent;
-}
-:root:not([data-theme="dark"]):has(:is(.page-plants, .page-water, .page-soil)) .chat-panel {
-  background: color-mix(in srgb, var(--base) 86%, transparent);
-}
-:root:not([data-theme="dark"]) :is(.page-plants, .page-water, .page-soil) .panel {
-  background: linear-gradient(
-    to bottom left,
-    rgba(255, 255, 255, 0.16),
-    rgba(255, 255, 255, 0.03) 75%
-  );
-}
-:root:has(:is(.page-plants, .page-water, .page-soil)) .chat-composer {
-  background: rgba(255, 255, 255, 0.1);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-}
-:root[data-theme="dark"]:has(:is(.page-plants, .page-water, .page-soil)) .chat-composer {
-  background: rgba(255, 255, 255, 0.05);
-}
-:root[data-theme="dark"] .page-water .panel {
-  background: linear-gradient(
-    to bottom left,
-    rgba(110, 165, 215, 0.17),
-    rgba(255, 255, 255, 0.02) 75%
-  );
-}
-:root[data-theme="dark"] .page-plants .panel {
-  background: linear-gradient(
-    to bottom left,
-    rgba(120, 175, 135, 0.16),
-    rgba(255, 255, 255, 0.02) 75%
-  );
-}
+
 #page-content:focus {
   outline: none;
-}
-.hidden-intro {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
 .plants-page {
   display: grid;
@@ -4470,9 +4054,6 @@ input {
 .plants-camera[aria-pressed="true"] {
   border-color: var(--text);
 }
-:root:not([data-theme="dark"]) .plants-camera[aria-pressed="true"] {
-  border-color: rgba(255, 255, 255, 0.42);
-}
 .plants-camera:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -4504,19 +4085,6 @@ input {
   aspect-ratio: 1060 / 890;
   border-radius: 14px;
   background: #090909;
-}
-:root:not([data-theme="dark"]) .plants-frame {
-  -webkit-mask-image:
-    linear-gradient(to right, transparent, #000 15%, #000 96%, transparent),
-    linear-gradient(to bottom, transparent, #000 5%, #000 82%, transparent);
-  mask-image:
-    linear-gradient(to right, transparent, #000 15%, #000 96%, transparent),
-    linear-gradient(to bottom, transparent, #000 5%, #000 82%, transparent);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
-}
-:root:not([data-theme="dark"]) .plants-caption {
-  background: none;
 }
 .plants-frame-empty {
   display: grid;
@@ -4598,9 +4166,6 @@ input {
   overflow: hidden;
   clip-path: inset(50%);
 }
-:root:not([data-theme="dark"]) .plants-chart .chart-tooltip {
-  background: #0c2c20;
-}
 .plants-growth-head {
   display: flex;
   align-items: flex-start;
@@ -4613,7 +4178,7 @@ input {
   white-space: nowrap;
 }
 .plants-growth-head .water-switch button.selected {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--subtle);
 }
 .plants-legend {
   display: flex;
@@ -4685,4 +4250,648 @@ input {
   .plants-side {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+/* Isometric site drawing (src/IsoGarden.jsx), from the Graphite mock. Flat
+   faces only. Colour on values is limited to the dry soil warning. */
+.iso-garden {
+  --iso-text: #22231f;
+  --iso-text-2: #55554e;
+  --iso-text-3: #67655d;
+  --iso-line: #cfccc3;
+  --iso-sage: #557049;
+  --iso-ochre: #94661c;
+  --iso-dry: #a35f2c;
+  --iso-pave-t: #d6d3cb;
+  --iso-pave-r: #c5c2b9;
+  --iso-pave-l: #b4b1a8;
+  --iso-sand-t: #d9c9a6;
+  --iso-sand-r: #c4b48f;
+  --iso-contour: #c7b592;
+  --iso-white-t: #f4f3ee;
+  --iso-white-r: #e3e1da;
+  --iso-white-l: #cac8c0;
+  --iso-tank-t: #eceee8;
+  --iso-tank-r: #d6d8d1;
+  --iso-tank-l: #bcbeb7;
+  --iso-grey-t: #a9a79f;
+  --iso-grey-r: #95938b;
+  --iso-grey-l: #7f7d76;
+  --iso-panel: #34363a;
+  --iso-cell: #575a5e;
+  --iso-leaf-t: #8aa874;
+  --iso-leaf-r: #a2bc8c;
+  --iso-leaf-l: #6e8a5d;
+  --iso-leaf-d: #58704b;
+  --iso-leaf-edge: rgba(30, 40, 25, 0.3);
+  --iso-shrub: #a69c76;
+  --iso-trunk: #7d6447;
+  --iso-soil: #6d5c46;
+  --iso-lens: #2a2b27;
+  --iso-edge: rgba(40, 40, 36, 0.45);
+  --iso-label-bg: rgba(231, 229, 223, 0.9);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  color: var(--iso-text);
+}
+:root[data-theme="dark"] .iso-garden:not([data-theme="light"]),
+.iso-garden[data-theme="dark"] {
+  --iso-text: #ecebe4;
+  --iso-text-2: #b6b4aa;
+  --iso-text-3: #9d9b92;
+  --iso-line: #41423e;
+  --iso-sage: #a3bd8f;
+  --iso-ochre: #d8a855;
+  --iso-dry: #d0905c;
+  --iso-pave-t: #3c3d39;
+  --iso-pave-r: #34352f;
+  --iso-pave-l: #2a2b27;
+  --iso-sand-t: #6f6450;
+  --iso-sand-r: #5c533f;
+  --iso-contour: #82765f;
+  --iso-white-t: #dad8d0;
+  --iso-white-r: #c2c0b7;
+  --iso-white-l: #a3a199;
+  --iso-tank-t: #c9cbc4;
+  --iso-tank-r: #b1b3ab;
+  --iso-tank-l: #92948d;
+  --iso-grey-t: #7c7b74;
+  --iso-grey-r: #67665f;
+  --iso-grey-l: #54534d;
+  --iso-panel: #1d1e1c;
+  --iso-cell: #3d4140;
+  --iso-leaf-t: #9cb788;
+  --iso-leaf-r: #b2c99f;
+  --iso-leaf-l: #7f9a6d;
+  --iso-leaf-d: #63795a;
+  --iso-leaf-edge: rgba(30, 40, 25, 0.35);
+  --iso-shrub: #7a7458;
+  --iso-trunk: #8a7558;
+  --iso-soil: #4c4234;
+  --iso-lens: #1c1c1a;
+  --iso-edge: rgba(20, 20, 18, 0.55);
+  --iso-label-bg: rgba(43, 44, 42, 0.86);
+}
+.iso-garden-svg {
+  display: block;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: visible;
+}
+.iso-garden .fc {
+  stroke: var(--iso-edge);
+  stroke-width: 0.7;
+  stroke-linejoin: round;
+}
+.iso-garden .pave-t {
+  fill: var(--iso-pave-t);
+}
+.iso-garden .pave-r {
+  fill: var(--iso-pave-r);
+}
+.iso-garden .pave-l {
+  fill: var(--iso-pave-l);
+}
+.iso-garden .sand-t {
+  fill: var(--iso-sand-t);
+}
+.iso-garden .sand-r {
+  fill: var(--iso-sand-r);
+}
+.iso-garden .white-t {
+  fill: var(--iso-white-t);
+}
+.iso-garden .white-r {
+  fill: var(--iso-white-r);
+}
+.iso-garden .white-l {
+  fill: var(--iso-white-l);
+}
+.iso-garden .tank-t {
+  fill: var(--iso-tank-t);
+}
+.iso-garden .tank-r {
+  fill: var(--iso-tank-r);
+}
+.iso-garden .tank-l {
+  fill: var(--iso-tank-l);
+}
+.iso-garden .grey-t {
+  fill: var(--iso-grey-t);
+}
+.iso-garden .grey-r {
+  fill: var(--iso-grey-r);
+}
+.iso-garden .grey-l {
+  fill: var(--iso-grey-l);
+}
+.iso-garden .leaf-t {
+  fill: var(--iso-leaf-t);
+}
+.iso-garden .leaf-r {
+  fill: var(--iso-leaf-r);
+}
+.iso-garden .leaf-l {
+  fill: var(--iso-leaf-l);
+}
+.iso-garden .leaf-d {
+  fill: var(--iso-leaf-d);
+}
+.iso-garden .leaf {
+  stroke: var(--iso-leaf-edge);
+}
+.iso-garden .contour {
+  stroke: var(--iso-contour);
+  stroke-width: 0.8;
+  fill: none;
+}
+.iso-garden .joint {
+  stroke: var(--iso-pave-r);
+  stroke-width: 0.8;
+  fill: none;
+}
+.iso-garden .shrub {
+  fill: var(--iso-shrub);
+  stroke: var(--iso-edge);
+  stroke-width: 0.6;
+}
+.iso-garden .soil {
+  fill: var(--iso-soil);
+  stroke: var(--iso-edge);
+  stroke-width: 0.7;
+}
+.iso-garden .pv {
+  fill: var(--iso-panel);
+}
+.iso-garden .cell {
+  stroke: var(--iso-cell);
+  stroke-width: 0.6;
+  fill: none;
+}
+.iso-garden .leg {
+  stroke: var(--iso-grey-l);
+  stroke-width: 1.4;
+}
+.iso-garden .trunk {
+  stroke: var(--iso-trunk);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.iso-garden .pole {
+  stroke: var(--iso-grey-l);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.iso-garden .thin {
+  stroke: var(--iso-grey-l);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  fill: none;
+}
+.iso-garden .pipe {
+  stroke: var(--iso-sage);
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.iso-garden .cable {
+  stroke: var(--iso-ochre);
+  stroke-width: 1.4;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-dasharray: 5 3;
+}
+.iso-garden .water {
+  fill: var(--iso-sage);
+  opacity: 0.42;
+}
+.iso-garden .detail {
+  stroke: var(--iso-edge);
+  stroke-width: 0.7;
+  fill: none;
+}
+.iso-garden .vent {
+  fill: var(--iso-grey-l);
+  opacity: 0.35;
+}
+.iso-garden .lens {
+  fill: var(--iso-lens);
+}
+.iso-item {
+  --iso-hl: var(--iso-sage);
+  cursor: pointer;
+}
+.iso-item.is-ochre {
+  --iso-hl: var(--iso-ochre);
+}
+.iso-item:focus {
+  outline: none;
+}
+.iso-item:is(:hover, :focus-visible, .is-selected) .fc {
+  stroke: var(--iso-hl);
+  stroke-width: 1.3;
+}
+.iso-item:focus-visible .fc {
+  stroke-width: 1.8;
+}
+.iso-label-bg {
+  fill: var(--iso-label-bg);
+  stroke: var(--iso-line);
+  stroke-width: 0.8;
+}
+.iso-item:is(:hover, .is-selected) .iso-label-bg {
+  stroke: var(--iso-hl);
+}
+.iso-item:focus-visible .iso-label-bg {
+  stroke: var(--iso-hl);
+  stroke-width: 1.6;
+}
+.iso-label-line {
+  stroke: var(--iso-text-3);
+}
+.iso-label-name {
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  fill: var(--iso-text);
+}
+.iso-label-value {
+  font-family: inherit;
+  font-size: 11.5px;
+  fill: var(--iso-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.iso-label-value.is-dry {
+  fill: var(--iso-dry);
+}
+.iso-garden-legend {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--iso-text-3);
+  pointer-events: none;
+}
+.iso-garden-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.iso-garden-legend i {
+  display: inline-block;
+  width: 14px;
+  border-top: 2px solid var(--iso-sage);
+}
+.iso-garden-legend i.is-cable {
+  border-top: 2px dashed var(--iso-ochre);
+}
+.iso-garden-list {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--iso-line);
+}
+.iso-garden-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--iso-line);
+  font-size: 14px;
+  text-align: left;
+}
+.iso-garden-list button span:last-child {
+  color: var(--iso-text-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.iso-garden-list button span.is-dry {
+  color: var(--iso-dry);
+}
+.iso-garden.is-narrow {
+  height: auto;
+}
+.iso-garden.is-narrow .iso-garden-svg {
+  flex: none;
+  height: auto;
+}
+.iso-garden.is-narrow .iso-garden-legend {
+  position: static;
+  margin-top: 6px;
+}
+
+/* Home: Model / Drawing switch in the scene toolbar, and the drawing filling the stage. */
+.mode-switch button {
+  padding: 0 10px;
+  font-size: 13px;
+}
+.twin-stage.drawing-mode .iso-garden {
+  position: absolute;
+  inset: 0;
+}
+
+/* Graphite shell: a fixed left rail with icon and short label per page.
+   On phones the rail becomes a bottom tab bar and a small top bar holds the
+   brand, theme and sign-out controls. */
+.rail {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 40;
+  width: var(--rail-w);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 16px 0 14px;
+  background: var(--rail);
+  border-right: 1px solid var(--line);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+.rail-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  margin: 0 8px 18px;
+  padding: 4px 0;
+  border-radius: 3px;
+  text-decoration: none;
+}
+.rail-brand img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+.wordmark {
+  display: block;
+  font-family: var(--font-num);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.02;
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+.wordmark > span {
+  display: block;
+  color: var(--text);
+}
+.wordmark > span + span {
+  color: var(--sage);
+}
+.rail-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 8px;
+}
+.rail-nav a {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 54px;
+  border-radius: 3px;
+  color: var(--faint);
+  text-decoration: none;
+}
+.rail-nav a:hover {
+  color: var(--text);
+}
+.rail-nav a.active {
+  color: var(--text);
+  background: var(--subtle);
+}
+.rail-nav .nl {
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.rail-foot {
+  margin-top: auto;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.rail-button {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 3px;
+  color: var(--faint);
+}
+.rail-button:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--subtle);
+}
+.rail .tip {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 5px 8px;
+  border-radius: 3px;
+  background: var(--tip-bg);
+  color: var(--tip-text);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.rail-button:hover .tip,
+.rail-button:focus-visible .tip {
+  opacity: 1;
+}
+.rail-nav a:focus-visible,
+.rail-button:focus-visible,
+.rail-brand:focus-visible {
+  outline-offset: 0;
+}
+.mobile-bar {
+  display: none;
+}
+main.app-main {
+  max-width: none;
+  margin: 0 0 0 var(--rail-w);
+  padding: 22px 28px 0;
+}
+.app-main > * {
+  max-width: 1504px;
+}
+.skip-link {
+  left: calc(var(--rail-w) + 16px);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+.garden-chat {
+  left: calc(50% + var(--rail-w) / 2);
+  width: min(720px, calc(100vw - var(--rail-w) - 32px));
+}
+/* Big readings use the Graphite number face; units stay in the text face. */
+.big-reading,
+.medium-reading,
+.sensor-value,
+.compass-reading,
+.energy-page .energy-kpi-value,
+.energy-page .energy-card-value {
+  font-family: var(--font-num);
+  font-feature-settings: "tnum" 1;
+}
+.big-reading {
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.medium-reading,
+.sensor-value {
+  font-weight: 400;
+  letter-spacing: -0.005em;
+}
+.big-reading > span,
+.medium-reading > span,
+.sensor-value small,
+.compass-reading small,
+.energy-page .energy-kpi-value > span {
+  font-family: "IBM Plex Sans", system-ui, sans-serif;
+  letter-spacing: 0;
+}
+/* The shell no longer has a top bar or title row, so full-height views get that space back. */
+.twin-stage {
+  height: calc(100dvh - 110px);
+}
+.plants-frame {
+  height: max(320px, calc(100dvh - 190px));
+}
+@media (max-width: 700px) {
+  .rail {
+    inset: auto 0 0 0;
+    width: auto;
+    height: calc(60px + env(safe-area-inset-bottom));
+    flex-direction: row;
+    align-items: center;
+    padding: 0 4px env(safe-area-inset-bottom);
+    border-right: 0;
+    border-top: 1px solid var(--line);
+    overflow: visible;
+  }
+  .rail .rail-brand,
+  .rail .rail-foot {
+    display: none;
+  }
+  .rail-nav {
+    flex: 1;
+    flex-direction: row;
+    justify-content: space-around;
+    gap: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  .rail-nav a {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 52px;
+    gap: 4px;
+  }
+  .rail-nav a svg {
+    width: 19px;
+    height: 19px;
+  }
+  .rail-nav .nl {
+    font-size: 9.5px;
+    letter-spacing: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: clip;
+  }
+  .mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px 0 16px;
+  }
+  .mobile-bar .rail-brand {
+    flex-direction: row;
+    gap: 9px;
+    margin: 0;
+  }
+  .mobile-bar .rail-brand img {
+    width: 30px;
+    height: 30px;
+  }
+  .mobile-bar .wordmark {
+    display: flex;
+    gap: 5px;
+    font-size: 18px;
+    text-align: left;
+  }
+  .mobile-actions {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .mobile-bar .tip {
+    display: none;
+  }
+  main.app-main {
+    margin: 0;
+    padding: 12px 12px calc(76px + env(safe-area-inset-bottom));
+  }
+  .skip-link {
+    left: 16px;
+  }
+  .garden-chat {
+    left: 50%;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    width: calc(100vw - 24px);
+  }
+  .twin-stage {
+    min-height: 520px;
+    height: calc(100dvh - 210px);
+  }
+}
+/* The scene toolbar was wider than a phone; fit it inside the stage. */
+@media (max-width: 440px) {
+  .page-home .scene-controls {
+    left: 12px;
+    right: 12px;
+    justify-content: space-between;
+    gap: 0;
+  }
+  .page-home .scene-controls .icon-button {
+    width: 34px;
+  }
+  .page-home .mode-switch button {
+    padding: 0 8px;
+  }
+}
+@media (max-width: 360px) {
+  .rail-nav .nl {
+    font-size: 8.5px;
+  }
+}
+.soil-empty .medium-reading {
+  font-family: inherit;
 }

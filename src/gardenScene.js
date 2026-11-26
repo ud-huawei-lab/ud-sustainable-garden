@@ -13,7 +13,13 @@ export function createGardenScene(
   host,
   dark,
   markerElements,
-  { view = "3d", sunHour = 6, onSunTime = () => {}, focus = null } = {},
+  {
+    view = "3d",
+    sunHour = 6,
+    onSunTime = () => {},
+    focus = null,
+    canopy = true,
+  } = {},
 ) {
   const plan = view === "2d";
   const startPosition =
@@ -316,6 +322,8 @@ export function createGardenScene(
   // Separate solar parking roof in front, matching the equipment setup's length.
   const solar = new THREE.Group();
   solar.position.set(-2, 0, 3.5);
+  // Presentations can hide the parking roof to keep the focus on the water setup.
+  solar.visible = canopy;
   scene.add(solar);
   for (const x of [-6.1, 0, 6.1]) {
     box(0.16, 3.25, 0.16, "#939b9d", x, 1.7, -2.4, solar);

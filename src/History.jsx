@@ -5,6 +5,25 @@ import { format, time } from "./data.js";
 import { Panel } from "./Weather.jsx";
 import Skeleton from "./Skeleton.jsx";
 
+// Ranges longer than two days get one label per whole day (Dubai midnight),
+// thinned to at most `count`, instead of evenly spaced odd times.
+const DAY_MS = 86400000;
+const DUBAI_MS = 4 * 3600000;
+const dayOnly = {
+  day: "numeric",
+  month: "short",
+  hour: undefined,
+  minute: undefined,
+};
+export function dayTicks(start, end, count) {
+  const first = Math.ceil((start + DUBAI_MS) / DAY_MS) * DAY_MS - DUBAI_MS;
+  const days = Math.floor((end - first) / DAY_MS) + 1;
+  const step = Math.max(1, Math.ceil(days / count));
+  const out = [];
+  for (let t = first; t <= end; t += step * DAY_MS) out.push(t);
+  return out;
+}
+
 const colors = ["var(--chart-primary)", "var(--chart-secondary)"];
 const localInput = (value) =>
   new Date(value + 4 * 3600000).toISOString().slice(0, 16);
@@ -15,6 +34,23 @@ const dateOnly = {
   hour: undefined,
   minute: undefined,
 };
+
+// Pushes end labels apart so they never overlap, then back inside the floor.
+function spreadLabels(ends, gap, floor) {
+  const sorted = [...ends].sort((a, b) => a.y - b.y);
+  sorted.forEach((end, i) => {
+    end.ly =
+      i && end.y < sorted[i - 1].ly + gap ? sorted[i - 1].ly + gap : end.y;
+  });
+  const last = sorted.at(-1);
+  if (last && last.ly > floor) {
+    last.ly = floor;
+    for (let i = sorted.length - 2; i >= 0; i--)
+      if (sorted[i].ly > sorted[i + 1].ly - gap)
+        sorted[i].ly = sorted[i + 1].ly - gap;
+  }
+  return sorted;
+}
 
 export function Chart({ data, metric }) {
   const [hover, setHover] = useState(null);
@@ -44,17 +80,67 @@ export function Chart({ data, metric }) {
     (high - low) * 0.15,
     high === low ? Math.max(Math.abs(high) * 0.03, 1) : 0.05,
   );
-  const min =
+  const rawMin =
     metric.bars || metric.scatter
       ? 0
       : metric.nonNegative
         ? Math.max(0, low - pad)
         : low - pad;
-  const max = metric.scatter ? 360 : high + pad;
-  const chartWidth = width - 68;
+  const rawMax = metric.scatter ? 360 : high + pad;
+  // Round the axis to steps of 1, 2 or 5 so labels read as plain numbers.
+  const roughStep = (rawMax - rawMin) / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(roughStep));
+  const step = metric.scatter
+    ? 90
+    : ([1, 2, 2.5, 5, 10].find((f) => f * magnitude >= roughStep) ?? 10) *
+      magnitude;
+  const min = metric.scatter ? 0 : Math.floor(rawMin / step + 1e-9) * step;
+  const max = metric.scatter ? 360 : Math.ceil(rawMax / step - 1e-9) * step;
+  const tickCount = Math.round((max - min) / step) + 1;
+  const stepDecimals = (String(Number(step.toFixed(10))).split(".")[1] || "")
+    .length;
+  const palette = metric.colors || colors;
+  const right = metric.endLabels ? (width < 560 ? 104 : 132) : 20;
+  const chartWidth = width - 48 - right;
   const x = (t) =>
     48 + (chartWidth * (t - data.start)) / (data.end - data.start);
   const y = (value) => 238 - ((value - min) / (max - min)) * 210;
+  const areas = data.series.map((s) => {
+    if (!metric.area || metric.bars || metric.scatter) return "";
+    const runs = [];
+    let run = [];
+    for (const p of s.points) {
+      if (p.value == null) {
+        if (run.length) runs.push(run);
+        run = [];
+      } else run.push(p);
+    }
+    if (run.length) runs.push(run);
+    const floor = y(min);
+    return runs
+      .filter((r) => r.length > 1)
+      .map(
+        (r) =>
+          `M${x(r[0].time).toFixed(2)},${floor.toFixed(2)} ` +
+          r
+            .map((p) => `L${x(p.time).toFixed(2)},${y(p.value).toFixed(2)}`)
+            .join(" ") +
+          ` L${x(r.at(-1).time).toFixed(2)},${floor.toFixed(2)} Z`,
+      )
+      .join(" ");
+  });
+  const ends = metric.endLabels
+    ? spreadLabels(
+        data.series
+          .map((s, index) => {
+            const last = s.points.findLast((p) => p.value != null);
+            return last && { s, index, last, y: y(last.value) };
+          })
+          .filter(Boolean),
+        17,
+        234,
+      )
+    : [];
   const paths = data.series.map((s) => {
     let move = true;
     return s.points
@@ -150,15 +236,15 @@ export function Chart({ data, metric }) {
           setPointer(null);
         }}
       >
-        {Array.from({ length: 5 }, (_, i) => {
-          const value = min + ((max - min) * i) / 4;
+        {Array.from({ length: tickCount }, (_, i) => {
+          const value = min + step * i;
           return (
             <g key={i}>
               <line
                 className="chart-grid"
                 x1="48"
                 y1={y(value)}
-                x2={width - 20}
+                x2={width - right}
                 y2={y(value)}
               />
               <text
@@ -167,7 +253,7 @@ export function Chart({ data, metric }) {
                 y={y(value) + 4}
                 textAnchor="end"
               >
-                {format(value, metric.scatter ? 0 : 1)}
+                {format(value, metric.scatter ? 0 : stepDecimals)}
               </text>
             </g>
           );
@@ -186,27 +272,37 @@ export function Chart({ data, metric }) {
             </text>
           ))}
         {!metric.daily &&
-          Array.from({ length: ticks }, (_, i) => {
-            const t = data.start + ((data.end - data.start) * i) / (ticks - 1);
-            return (
-              <text
-                key={i}
-                className="chart-label"
-                x={x(t)}
-                y="272"
-                textAnchor={
-                  i === 0 ? "start" : i === ticks - 1 ? "end" : "middle"
-                }
-              >
-                {time(
-                  t,
-                  data.end - data.start > 2 * 86400000
-                    ? { day: "numeric", month: "short" }
-                    : {},
-                )}
-              </text>
-            );
-          })}
+          (data.end - data.start > 2 * 86400000
+            ? dayTicks(data.start, data.end, width < 500 ? 4 : 8)
+                .filter((t) => x(t) > 48 + 28 && x(t) < 48 + chartWidth - 28)
+                .map((t) => (
+                  <text
+                    key={t}
+                    className="chart-label"
+                    x={x(t)}
+                    y="272"
+                    textAnchor="middle"
+                  >
+                    {time(t, dayOnly)}
+                  </text>
+                ))
+            : Array.from({ length: ticks }, (_, i) => {
+                const t =
+                  data.start + ((data.end - data.start) * i) / (ticks - 1);
+                return (
+                  <text
+                    key={i}
+                    className="chart-label"
+                    x={x(t)}
+                    y="272"
+                    textAnchor={
+                      i === 0 ? "start" : i === ticks - 1 ? "end" : "middle"
+                    }
+                  >
+                    {time(t)}
+                  </text>
+                );
+              }))}
         {data.series.map((s, index) => (
           <g key={s.name}>
             {metric.bars ? (
@@ -219,7 +315,7 @@ export function Chart({ data, metric }) {
                     y={y(p.value)}
                     width={barWidth}
                     height={Math.max(0, y(0) - y(p.value))}
-                    fill={colors[index]}
+                    fill={palette[index]}
                   />
                 ))
             ) : metric.scatter ? (
@@ -231,20 +327,55 @@ export function Chart({ data, metric }) {
                     cx={x(p.time)}
                     cy={y(p.value)}
                     r="2"
-                    fill={colors[index]}
+                    fill={palette[index]}
                   />
                 ))
             ) : (
-              <path
-                d={paths[index]}
-                stroke={colors[index]}
-                strokeWidth="2"
-                fill="none"
-                vectorEffect="non-scaling-stroke"
-              />
+              <>
+                {areas[index] && (
+                  <path className="chart-area" d={areas[index]} />
+                )}
+                <path
+                  d={paths[index]}
+                  stroke={palette[index]}
+                  strokeWidth="1.75"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  fill="none"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </>
             )}
           </g>
         ))}
+        {ends.map((end) => {
+          const ex = x(end.last.time);
+          return (
+            <g key={end.s.name} className="chart-end">
+              {Math.abs(end.ly - end.y) > 2 && (
+                <path
+                  className="chart-grid"
+                  d={`M${ex + 6} ${end.y.toFixed(1)}L${ex + 12} ${end.ly.toFixed(1)}`}
+                />
+              )}
+              <rect
+                className="chart-end-mark"
+                x={ex - 4.5}
+                y={end.y - 4.5}
+                width="9"
+                height="9"
+                rx="1"
+                fill={palette[end.index]}
+              />
+              <text x={ex + 15} y={end.ly + 4}>
+                <tspan className="chart-end-name">{end.s.name}</tspan>
+                <tspan className="chart-end-value" dx="5">
+                  {format(end.last.value, metric.decimals ?? 1)} {metric.unit}
+                </tspan>
+              </text>
+            </g>
+          );
+        })}
         {hoverTime != null && (
           <line
             x1={x(hoverTime)}
@@ -270,9 +401,17 @@ export function Chart({ data, metric }) {
           }}
         >
           <span>{time(hoverTime, hoverLabel)}</span>
-          {sample.map((s) => (
+          {sample.map((s, i) => (
             <div key={s.name}>
-              <span>{s.name}</span>
+              <span>
+                {metric.colors && (
+                  <i
+                    className="chart-swatch"
+                    style={{ background: palette[i] }}
+                  />
+                )}
+                {s.name}
+              </span>
               <strong>
                 {format(s.point?.value)} {metric.unit}
               </strong>
@@ -292,7 +431,7 @@ export function Chart({ data, metric }) {
           <>
             <span>{time(hoverTime, hoverLabel)}</span>
             {sample.map((s, i) => (
-              <span key={s.name} style={{ color: colors[i] }}>
+              <span key={s.name} style={{ color: palette[i] }}>
                 {s.name} {format(s.point?.value)} {metric.unit}
               </span>
             ))}

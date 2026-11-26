@@ -65,6 +65,60 @@ export const metrics = {
     measurement: "sensor.u_s_air_quality_index",
   },
 };
+// Off-grid inverter (SolarSynk). Read-only; battery_power is positive while the
+// battery discharges and negative while it charges (checked against PV and load).
+const inverter = (name) => `sensor.solarsynkv3_z1006csl7211190_${name}`;
+export const ENERGY_ENTITIES = {
+  solar: inverter("pv_power"),
+  load: inverter("load_total_power"),
+  battery: inverter("battery_power"),
+  soc: inverter("battery_soc"),
+  grid: inverter("grid_pac"),
+  capacity: inverter("battery_capacity"),
+  updated: inverter("solarsynk_last_updated"),
+  solarToday: inverter("pv_etoday"),
+  usedToday: inverter("load_daily_used"),
+  chargedToday: inverter("battery_etoday_charge"),
+  dischargedToday: inverter("battery_etoday_discharge"),
+};
+Object.assign(metrics, {
+  solar_power: {
+    label: "Solar power",
+    unit: "W",
+    series: [["Solar", ENERGY_ENTITIES.solar]],
+    measurement: "W",
+  },
+  site_power: {
+    label: "Site power used",
+    unit: "W",
+    series: [["Site uses", ENERGY_ENTITIES.load]],
+    measurement: "W",
+  },
+  battery_level: {
+    label: "Battery level",
+    unit: "%",
+    series: [["Battery", ENERGY_ENTITIES.soc]],
+    measurement: "%",
+  },
+  solar_today: {
+    label: "Solar generated today",
+    unit: "kWh",
+    series: [["Solar generated", ENERGY_ENTITIES.solarToday]],
+    measurement: "kWh",
+  },
+  used_today: {
+    label: "Energy used today",
+    unit: "kWh",
+    series: [["Used", ENERGY_ENTITIES.usedToday]],
+    measurement: "kWh",
+  },
+  battery_in_today: {
+    label: "Battery charged today",
+    unit: "kWh",
+    series: [["Charged", ENERGY_ENTITIES.chargedToday]],
+    measurement: "kWh",
+  },
+});
 export const cameras = [
   { id: "trees", entity: "camera.tree_fluent", name: "Mango & Lemon Trees" },
   { id: "garden", entity: "camera.camera2_fluent", name: "Ghaf & Sidr Trees" },
@@ -85,6 +139,11 @@ export const extraEntities = [
   "sun.sun",
   "sensor.sun_next_rising",
   "sensor.sun_next_setting",
+  ENERGY_ENTITIES.battery,
+  ENERGY_ENTITIES.grid,
+  ENERGY_ENTITIES.capacity,
+  ENERGY_ENTITIES.updated,
+  ENERGY_ENTITIES.dischargedToday,
 ];
 export const allowedEntities = new Set([
   ...Object.values(metrics).flatMap((m) => m.series.map((s) => s[1])),

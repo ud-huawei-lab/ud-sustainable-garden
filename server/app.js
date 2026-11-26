@@ -6,6 +6,7 @@ import { mediaPath, rewritePlaylist } from "./media.js";
 import { historyRange } from "./data.js";
 import { history } from "./history.js";
 import { waterInsights, waterRanges } from "./water.js";
+import { energyInsights, ENERGY_RANGES } from "./energy.js";
 import { createAuth, createLocalAccess, skipsSignIn } from "./auth.js";
 import { memoryStore } from "./store.js";
 import { createTickets } from "./tickets.js";
@@ -73,6 +74,7 @@ export async function createApp(
   const cache = new Map();
   const snapshots = new Map();
   const waterCache = new Map();
+  const energyCache = new Map();
   let statesCache = { at: 0, data: null };
   let statesPromise;
   const realtime = new RealtimeReadings(ha, (snapshot) => {
@@ -91,7 +93,7 @@ export async function createApp(
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "same-origin",
       "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-      "Content-Security-Policy": `default-src 'self'; script-src 'self'${process.argv.includes("--production") ? "" : " 'unsafe-inline'"}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'`,
+      "Content-Security-Policy": `default-src 'self'; script-src 'self'${process.argv.includes("--production") ? "" : " 'unsafe-inline'"}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self'${process.argv.includes("--production") ? "" : " ws://localhost:24679 ws://127.0.0.1:24679"}; object-src 'none'; base-uri 'none'; form-action 'self'`,
     });
     if (publicOrigin && !req.secure)
       return res
@@ -228,6 +230,18 @@ export async function createApp(
     if (cached && Date.now() - cached.at < 300000) return res.json(cached.data);
     const data = await waterInsights(ha, range);
     waterCache.set(range, { at: Date.now(), data });
+    res.json(data);
+  });
+  app.get("/api/energy", async (req, res) => {
+    const range = req.query.range || "24h";
+    if (!Object.hasOwn(ENERGY_RANGES, range))
+      return res
+        .status(400)
+        .json({ error: "Choose a supported energy range." });
+    const cached = energyCache.get(range);
+    if (cached && Date.now() - cached.at < 120000) return res.json(cached.data);
+    const data = await energyInsights(ha, Date.now(), range);
+    energyCache.set(range, { at: Date.now(), data });
     res.json(data);
   });
   app.use("/api/growth", createGrowthRouter(env));

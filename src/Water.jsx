@@ -3,9 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { absoluteHumidity, vapourPressureDeficit } from "../shared/water.js";
 import { format, getNumber, time } from "./data.js";
 import { Chart } from "./History.jsx";
-import InfoTip from "./InfoTip.jsx";
 import Skeleton from "./Skeleton.jsx";
-import { Panel, Stat } from "./Weather.jsx";
+import { Figure, Head, RangeSelect, Reading, Seg } from "./ui.jsx";
 
 const ranges = [
   ["7d", "7 days"],
@@ -51,52 +50,20 @@ function useWater(range) {
   return { data, error, loading, retry: () => setAttempt((n) => n + 1) };
 }
 
-export function Switch({ label, options, value, onChange }) {
-  return (
-    <div className="range-control water-switch" role="group" aria-label={label}>
-      {options.map(([key, text]) => (
-        <button
-          key={key}
-          className={value === key ? "selected" : ""}
-          aria-pressed={value === key}
-          onClick={() => onChange(key)}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function CardHead({ title, info, range, setRange }) {
-  return (
-    <div className="water-head">
-      <h2 className="panel-title">{title}</h2>
-      <InfoTip label={`About ${title}`}>{info}</InfoTip>
-      <Switch
-        label={`${title} history range`}
-        options={ranges}
-        value={range}
-        onChange={setRange}
-      />
-    </div>
-  );
-}
-
-function HistoryChart({ result, build, switcher, skeleton }) {
+function HistoryChart({ result, build, skeleton, action }) {
   const { data, loading, error, retry } = result;
   const view = data && !loading && !error ? build(data) : null;
   return (
     <>
-      <div className="chart-meta water-chart-head">
-        <span>
+      <div className="g-chart-row">
+        <p className="g-chart-title">
           {view && (
             <>
-              {view.metric.label} <small>({view.metric.unit})</small>
+              {view.metric.label} <span>({view.metric.unit})</span>
             </>
           )}
-        </span>
-        {switcher}
+        </p>
+        {action}
       </div>
       {loading && (
         <Skeleton
@@ -224,53 +191,62 @@ function AirMoisture({ entities, onHistory }) {
   const series =
     moisture === "absolute" ? data?.absoluteHumidity : data?.dewPoint;
   return (
-    <Panel className="water-panel">
-      <CardHead
+    <section className="g-panel water-panel" aria-labelledby="air-title">
+      <Head
         title="Air moisture"
-        range={range}
-        setRange={setRange}
+        id="air-title"
         info="Water vapour in each cubic metre of outdoor air, calculated from temperature and humidity. This is the water available to the extractors."
-      />
-      <p className="medium-reading">
-        {format(absoluteHumidity(temperature, humidity))}
-        <span> g/m³</span>
-      </p>
-      <dl className="stat-row">
-        <Stat
+      >
+        <Seg
+          label="Air moisture measure"
+          options={[
+            ["absolute", "g/m³"],
+            ["dew", "Dew point °C"],
+          ]}
+          value={moisture}
+          onChange={setMoisture}
+        />
+        <RangeSelect
+          label="Air moisture history range"
+          options={ranges}
+          value={range}
+          onChange={setRange}
+        />
+      </Head>
+      <dl className="g-stats">
+        <div className="g-stat g-lead">
+          <dt className="sr-only">Absolute humidity now, calculated</dt>
+          <dd>
+            <Reading
+              value={format(absoluteHumidity(temperature, humidity))}
+              unit="g/m³"
+            />
+          </dd>
+        </div>
+        <Figure
           label="Dew point"
-          onClick={() => onHistory("ambient_weather_dew_point")}
-        >
-          {format(dewPoint)}
-          <small> °C</small>
-        </Stat>
-        <Stat label="Humidity" onClick={() => onHistory("humidity")}>
-          {format(humidity, 0)}
-          <small> %</small>
-        </Stat>
-        <Stat
+          value={format(dewPoint)}
+          unit="°C"
+          onHistory={() => onHistory("ambient_weather_dew_point")}
+        />
+        <Figure
+          label="Humidity"
+          value={format(humidity, 0)}
+          unit="%"
+          onHistory={() => onHistory("humidity")}
+        />
+        <Figure
           label={
             data?.limitedBy
               ? `Average since ${time(data.start, dayLabel)}`
               : `Average, ${rangeName}`
           }
-        >
-          {format(series?.stats.mean)}
-          <small> {series?.unit}</small>
-        </Stat>
+          value={format(series?.stats.mean)}
+          unit={series?.unit}
+        />
       </dl>
       <HistoryChart
         result={result}
-        switcher={
-          <Switch
-            label="Air moisture measure"
-            options={[
-              ["absolute", "Absolute humidity"],
-              ["dew", "Dew point"],
-            ]}
-            value={moisture}
-            onChange={setMoisture}
-          />
-        }
         build={(loaded) => {
           const shown =
             moisture === "absolute" ? loaded.absoluteHumidity : loaded.dewPoint;
@@ -287,11 +263,12 @@ function AirMoisture({ entities, onHistory }) {
                   : "Dew point",
               unit: shown.unit,
               nonNegative: moisture === "absolute",
+              area: true,
             },
           };
         }}
       />
-    </Panel>
+    </section>
   );
 }
 
@@ -307,58 +284,70 @@ function PlantDemand({ entities }) {
   const latest = data?.days.filter((day) => day.et0 != null).at(-1);
   const today = data?.days.find((day) => day.partial);
   return (
-    <Panel className="water-panel">
-      <CardHead
+    <section className="g-panel water-panel" aria-labelledby="demand-title">
+      <Head
         title="Plant demand"
-        range={range}
-        setRange={setRange}
-        info={`FAO-56 ET₀ and VPD, calculated from station data. ET₀ is a reference for short grass, not these trees. Assumes a ${data?.assumptions.windHeight ?? 3} m wind sensor and ${data?.assumptions.elevation ?? 30} m elevation. Days with too little data stay blank.`}
-      />
-      <div className="water-reading">
-        <p className="medium-reading">
-          {format(latest?.et0)}
-          <span>
-            {" "}
-            mm/day{latest ? ` on ${time(latest.time, dayLabel)}` : ""}
-          </span>
-        </p>
-        {data && (
-          <button
-            className="water-drawer-button"
-            onClick={() => setDrawer(true)}
-          >
-            Daily values
-            <ArrowUpRight size={14} />
-          </button>
-        )}
-      </div>
-      <dl className="stat-row">
-        <Stat label="VPD now">
-          {format(vapourPressureDeficit(temperature, humidity))}
-          <small> kPa</small>
-        </Stat>
-        <Stat label="VPD peak today">
-          {format(today?.vpdPeak)}
-          <small> kPa</small>
-        </Stat>
-        <Stat label={`ET₀ average, ${data?.et0.stats.days ?? 0} days`}>
-          {format(data?.et0.stats.mean)}
-          <small> mm/day</small>
-        </Stat>
+        id="demand-title"
+        info={`FAO-56 ET₀ and VPD, calculated from station data. ET₀ is a reference for short grass, not these trees. 1 mm of ET₀ is about 1 L per m² of canopy. Assumes a ${data?.assumptions.windHeight ?? 3} m wind sensor and ${data?.assumptions.elevation ?? 30} m elevation. Days with too little data stay blank.`}
+      >
+        <Seg
+          label="Plant demand measure"
+          options={[
+            ["et0", "ET₀"],
+            ["vpd", "VPD"],
+          ]}
+          value={demand}
+          onChange={setDemand}
+        />
+        <RangeSelect
+          label="Plant demand history range"
+          options={ranges}
+          value={range}
+          onChange={setRange}
+        />
+      </Head>
+      <dl className="g-stats">
+        <div className="g-stat g-lead">
+          <dt className="sr-only">Latest daily ET₀, calculated</dt>
+          <dd>
+            <Reading value={format(latest?.et0)} unit="mm/day" />
+            <span className="g-sub">
+              {latest
+                ? `ET₀ on ${time(latest.time, dayLabel)}`
+                : "No complete day yet"}
+            </span>
+          </dd>
+        </div>
+        <Figure
+          label="VPD now"
+          value={format(vapourPressureDeficit(temperature, humidity))}
+          unit="kPa"
+        />
+        <Figure
+          label="VPD peak today"
+          value={format(today?.vpdPeak)}
+          unit="kPa"
+        />
+        <Figure
+          label={`ET₀ average, ${data?.et0.stats.days ?? 0} days`}
+          value={format(data?.et0.stats.mean)}
+          unit="mm/day"
+        />
       </dl>
       <HistoryChart
         result={result}
         skeleton={demand === "et0" ? "bars" : "line"}
-        switcher={
-          <Switch
-            label="Plant demand measure"
-            options={[
-              ["et0", "Daily ET₀"],
-              ["vpd", "Vapour pressure deficit"],
-            ]}
-            value={demand}
-            onChange={setDemand}
-          />
+        action={
+          data && (
+            <button
+              type="button"
+              className="g-link"
+              onClick={() => setDrawer(true)}
+            >
+              Daily values
+              <ArrowUpRight size={14} aria-hidden="true" />
+            </button>
+          )
         }
         build={(loaded) =>
           demand === "et0"
@@ -385,6 +374,7 @@ function PlantDemand({ entities }) {
                   label: "VPD, calculated",
                   unit: "kPa",
                   nonNegative: true,
+                  area: true,
                 },
               }
         }
@@ -397,13 +387,16 @@ function PlantDemand({ entities }) {
           onClose={() => setDrawer(false)}
         />
       )}
-    </Panel>
+    </section>
   );
 }
 
 export default function WaterPage({ entities, onHistory }) {
   return (
-    <section className="water-page" aria-label="Air moisture and plant demand">
+    <section
+      className="g-page water-page"
+      aria-label="Air moisture and plant demand"
+    >
       <div className="water-grid">
         <AirMoisture entities={entities} onHistory={onHistory} />
         <PlantDemand entities={entities} />
